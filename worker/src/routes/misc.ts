@@ -1,16 +1,104 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
+import { eq } from 'drizzle-orm';
 import { initDb, getSettings, type Env } from '../db/client';
 import { customRequests, users } from '../db/schema';
 import { requireAuth } from '../auth';
-import { eq } from 'drizzle-orm';
+import { requireApprovedSeller } from '../middleware/seller';
+import { ok, parseOrThrow, readJson } from '../core/http';
+import { NotFoundError, ValidationError } from '../core/errors';
 
 const app = new Hono<{ Bindings: Env }>();
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+]);
+
+const profileSchema = z.object({
+  name: z.string().max(200).optional(),
+  shippingName: z.string().max(200).optional(),
+  shippingPhone: z.string().max(30).optional(),
+  shippingAddress: z.string().max(500).optional(),
+  shippingCity: z.string().max(120).optional(),
+  shippingState: z.string().max(120).optional(),
+  shippingPincode: z.string().max(12).optional(),
+  shippingLandmark: z.string().max(200).optional(),
+});
+
+const customRequestSchema = z.object({
+  requestId: z.string().max(100).optional(),
+  name: z.string().trim().min(1).max(200),
+  email: z.string().trim().min(3).max(200),
+  phone: z.string().trim().min(1).max(40),
+  category: z.string().trim().max(100).default('Any'),
+  budget: z.string().trim().max(100).default('Flexible'),
+  description: z.string().trim().min(20).max(5000),
+  image: z.string().max(8_000_000).nullable().optional(),
+});
+
+/** Detect a real image type from magic bytes (blocks HTML/SVG disguised uploads). */
+function sniffImageType(bytes: Uint8Array): string | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (
+    bytes.length >= 6 &&
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38
+  ) {
+    return 'image/gif';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+    if (brand === 'avif' || brand === 'avis') return 'image/avif';
+  }
+  return null;
+}
 
 /** Public pricing constants (for cart display before any quote). */
 app.get('/api/settings/public', async (c) => {
   const db = initDb(c.env.DB);
   const settings = await getSettings(db, c.env);
-  return c.json({
+  return ok(c, {
     settings: {
       commissionBps: settings.commissionBps,
       gstRateBps: settings.gstRateBps,
@@ -44,7 +132,7 @@ app.get('/api/me', requireAuth, async (c) => {
     await db.update(users).set({ role: 'buyer', updatedAt: new Date().toISOString() }).where(eq(users.clerkId, me));
   }
   const [fresh] = await db.select().from(users).where(eq(users.clerkId, me)).limit(1);
-  return c.json({
+  return ok(c, {
     user: fresh,
     role: isAdmin ? 'admin' : fresh?.role === 'admin' ? 'buyer' : fresh?.role ?? 'buyer',
     isSuperAdmin: c.get('isSuperAdmin'),
@@ -54,18 +142,18 @@ app.get('/api/me', requireAuth, async (c) => {
 /** Buyer shipping profile update. */
 app.post('/api/me/profile', requireAuth, async (c) => {
   const db = initDb(c.env.DB);
-  const body = (await c.req.json()) as {
-    name?: string;
-    shippingName?: string;
-    shippingPhone?: string;
-    shippingAddress?: string;
-    shippingCity?: string;
-    shippingState?: string;
-    shippingPincode?: string;
-    shippingLandmark?: string;
-  };
+  const body = parseOrThrow(profileSchema, await readJson(c));
   const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() };
-  for (const f of ['name', 'shippingName', 'shippingPhone', 'shippingAddress', 'shippingCity', 'shippingState', 'shippingPincode', 'shippingLandmark'] as const) {
+  for (const f of [
+    'name',
+    'shippingName',
+    'shippingPhone',
+    'shippingAddress',
+    'shippingCity',
+    'shippingState',
+    'shippingPincode',
+    'shippingLandmark',
+  ] as const) {
     if (body[f] !== undefined) patch[f] = body[f];
   }
   await db
@@ -73,30 +161,51 @@ app.post('/api/me/profile', requireAuth, async (c) => {
     .values({ clerkId: c.get('clerkId'), email: c.get('email'), name: body.name ?? c.get('name') })
     .onConflictDoUpdate({ target: users.clerkId, set: patch });
   const [fresh] = await db.select().from(users).where(eq(users.clerkId, c.get('clerkId'))).limit(1);
-  return c.json({ user: fresh });
+  return ok(c, { user: fresh });
 });
 
 /** Direct image upload to R2 (artwork photos, verso scans). */
-app.post('/api/uploads', requireAuth, async (c) => {
-  const contentType = c.req.header('x-content-type') ?? 'image/jpeg';
+app.post('/api/uploads', requireAuth, requireApprovedSeller, async (c) => {
+  const contentType = (c.req.header('x-content-type') ?? '').split(';')[0].trim().toLowerCase();
+  if (!ALLOWED_IMAGE_TYPES.has(contentType)) {
+    throw new ValidationError(
+      'Only JPEG, PNG, WebP, GIF or AVIF images are allowed',
+      'UNSUPPORTED_MEDIA_TYPE',
+    );
+  }
   const filename = c.req.header('x-filename') ?? 'upload.jpg';
-  if (!contentType.startsWith('image/')) return c.json({ error: 'Only images allowed' }, 400);
   const safe = filename.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
-  const key = `artworks/${c.get('clerkId')}/${Date.now()}-${safe}`;
   const data = await c.req.arrayBuffer();
-  if (data.byteLength === 0) return c.json({ error: 'Empty upload' }, 400);
-  await c.env.MEDIA.put(key, data, { httpMetadata: { contentType } });
+  if (data.byteLength === 0) {
+    throw new ValidationError('Empty upload', 'EMPTY_UPLOAD');
+  }
+  if (data.byteLength > MAX_UPLOAD_BYTES) {
+    throw new ValidationError('Image too large (maximum 10 MB)', 'UPLOAD_TOO_LARGE');
+  }
+  const sniffed = sniffImageType(new Uint8Array(data));
+  if (!sniffed || sniffed !== contentType) {
+    throw new ValidationError('File content does not match its content type', 'INVALID_UPLOAD_TYPE');
+  }
+  const key = `artworks/${c.get('clerkId')}/${Date.now()}-${safe}`;
+  await c.env.MEDIA.put(key, data, { httpMetadata: { contentType: sniffed } });
   const origin = new URL(c.req.url).origin;
-  return c.json({ key, url: `${origin}/media/${key}` });
+  return ok(c, { key, url: `${origin}/media/${key}` });
 });
 
-/** Serve R2 media through the Worker. */
+/** Serve R2 media through the Worker with hardened headers. */
 app.get('/media/*', async (c) => {
   const key = c.req.path.replace('/media/', '');
   const obj = await c.env.MEDIA.get(key);
-  if (!obj) return c.json({ error: 'Not found' }, 404);
+  if (!obj) throw new NotFoundError('Media not found');
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
+  const ct = (headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
+  if (!ALLOWED_IMAGE_TYPES.has(ct)) {
+    headers.set('Content-Type', 'application/octet-stream');
+    headers.set('Content-Disposition', 'attachment');
+  }
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
   headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   headers.set('ETag', obj.httpEtag);
   return new Response(obj.body, { headers });
@@ -105,19 +214,7 @@ app.get('/media/*', async (c) => {
 /** Custom art commission request — verbatim flow (D1 + localStorage). */
 app.post('/api/custom-requests', requireAuth, async (c) => {
   const db = initDb(c.env.DB);
-  const body = (await c.req.json()) as {
-    requestId?: string;
-    name: string;
-    email: string;
-    phone: string;
-    category: string;
-    budget: string;
-    description: string;
-    image?: string | null;
-  };
-  if (!body.name || !body.email || !body.phone || !body.description || body.description.length < 20) {
-    return c.json({ error: 'Please provide all required fields (description must be at least 20 characters).' }, 400);
-  }
+  const body = parseOrThrow(customRequestSchema, await readJson(c));
   const requestId = body.requestId ?? `CN-${Date.now()}`;
   const row = await db
     .insert(customRequests)
@@ -133,7 +230,7 @@ app.post('/api/custom-requests', requireAuth, async (c) => {
       image: body.image ?? null,
     })
     .returning();
-  return c.json({ request: row[0] }, 201);
+  return ok(c, { request: row[0] }, 201);
 });
 
 export default app;

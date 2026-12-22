@@ -1,10 +1,13 @@
 /**
  * API client — all calls go to the Cloudflare Worker.
- * In dev, Vite proxies /api to wrangler dev.
- * In production, VITE_API_BASE_URL points to the Worker URL (e.g.
+ * In dev, VITE_API_BASE_URL is unset and Vite proxies /api to wrangler dev.
+ * In production, VITE_API_BASE_URL is the Worker origin (e.g.
  * https://creativenook-api.hkborah.workers.dev).
+ *
+ * Every Worker JSON response uses the envelope `{ data, meta, error }`.
+ * `apiFetch` returns the unwrapped `data` and turns `error` into ApiError.
  */
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
 export class ApiError extends Error {
   status: number;
@@ -12,6 +15,21 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+interface ApiEnvelope<T> {
+  data: T | null;
+  meta: Record<string, unknown> | null;
+  error: { code?: string; message?: string } | string | null;
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (typeof error === 'string' && error) return error;
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string' && message) return message;
+  }
+  return fallback;
 }
 
 export async function apiFetch<T = unknown>(
@@ -27,20 +45,20 @@ export async function apiFetch<T = unknown>(
   }
   const res = await fetch(`${API_BASE}${path}`, { method: opts.method ?? 'GET', headers, body });
   const text = await res.text();
-  let data: unknown = null;
+  let payload: unknown = null;
   try {
-    data = text ? JSON.parse(text) : null;
+    payload = text ? JSON.parse(text) : null;
   } catch {
-    data = null;
+    payload = null;
   }
   if (!res.ok) {
-    const msg =
-      data && typeof data === 'object' && 'error' in data
-        ? String((data as { error: unknown }).error)
-        : `Request failed (${res.status})`;
-    throw new ApiError(msg, res.status);
+    const envelope = payload as Partial<ApiEnvelope<unknown>> | null;
+    throw new ApiError(errorMessage(envelope?.error, `Request failed (${res.status})`), res.status);
   }
-  return data as T;
+  if (payload && typeof payload === 'object' && 'data' in payload && 'error' in payload) {
+    return (payload as ApiEnvelope<T>).data as T;
+  }
+  return payload as T;
 }
 
 export const api = {
@@ -53,7 +71,7 @@ export const api = {
 
 /** Upload an image directly to R2 through the Worker. */
 export async function uploadImage(file: File, token: string): Promise<string> {
-  const res = await fetch(`${API_BASE}/uploads`, {
+  const res = await fetch(`${API_BASE}/api/uploads`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -62,7 +80,9 @@ export async function uploadImage(file: File, token: string): Promise<string> {
     },
     body: file,
   });
-  const data = (await res.json()) as { url?: string; error?: string };
-  if (!res.ok || !data.url) throw new ApiError(data.error ?? 'Upload failed', res.status);
-  return data.url;
+  const payload = (await res.json()) as Partial<ApiEnvelope<{ url?: string }>>;
+  if (!res.ok || !payload.data?.url) {
+    throw new ApiError(errorMessage(payload.error, 'Upload failed'), res.status);
+  }
+  return payload.data.url;
 }

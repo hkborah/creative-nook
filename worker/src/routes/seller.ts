@@ -1,42 +1,50 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { and, desc, eq } from 'drizzle-orm';
 import { initDb, type Env } from '../db/client';
 import { artworks, payouts, reviews, sellers, users } from '../db/schema';
 import { requireAuth } from '../auth';
+import { ok, parseOrThrow, readJson } from '../core/http';
+import { ForbiddenError, NotFoundError, ValidationError } from '../core/errors';
 
 const app = new Hono<{ Bindings: Env }>();
 
-interface SellerInput {
-  storeName: string;
-  bio?: string;
-  pickupAddress?: string;
-  pickupCity?: string;
-  pickupState?: string;
-  pickupPincode?: string;
-  pickupContactPerson?: string;
-  pickupContactPhone?: string;
-  billingSameAsDispatch?: boolean;
-  billingAddress?: string;
-  billingCity?: string;
-  billingState?: string;
-  billingPincode?: string;
-  hasGst?: boolean;
-  gstNumber?: string;
-  legalBusinessName?: string;
-  panNumber?: string;
-  accountName?: string;
-  accountNumber?: string;
-  ifsc?: string;
-  bankName?: string;
-  sellerAgreementAccepted?: boolean;
-}
+const sellerOnboardSchema = z.object({
+  storeName: z.string().trim().min(1).max(200),
+  bio: z.string().max(2000).optional(),
+  pickupAddress: z.string().max(500).optional(),
+  pickupCity: z.string().max(120).optional(),
+  pickupState: z.string().max(120).optional(),
+  pickupPincode: z.string().max(12).optional(),
+  pickupContactPerson: z.string().max(200).optional(),
+  pickupContactPhone: z.string().max(30).optional(),
+  billingSameAsDispatch: z.boolean().optional(),
+  billingAddress: z.string().max(500).optional(),
+  billingCity: z.string().max(120).optional(),
+  billingState: z.string().max(120).optional(),
+  billingPincode: z.string().max(12).optional(),
+  hasGst: z.boolean().optional(),
+  gstNumber: z.string().max(20).optional(),
+  legalBusinessName: z.string().max(200).optional(),
+  panNumber: z.string().max(20).optional(),
+  accountName: z.string().max(200).optional(),
+  accountNumber: z.string().max(40).optional(),
+  ifsc: z.string().max(20).optional(),
+  bankName: z.string().max(200).optional(),
+  sellerAgreementAccepted: z.boolean().optional(),
+});
+
+const moderateSchema = z.object({ status: z.enum(['approved', 'rejected']) });
+const idSchema = z.coerce.number().int().positive();
 
 /** Seller onboarding — creates the seller record and upgrades the user role. */
 app.post('/api/seller/onboard', requireAuth, async (c) => {
   const db = initDb(c.env.DB);
-  const body = (await c.req.json()) as SellerInput;
-  if (!body.storeName) return c.json({ error: 'Store name is required' }, 400);
-  if (body.hasGst && !body.gstNumber) return c.json({ error: 'GSTIN is required when GST is declared' }, 400);
+  const body = parseOrThrow(sellerOnboardSchema, await readJson(c));
+  const hasGst = body.hasGst ?? true;
+  if (hasGst && !body.gstNumber) {
+    throw new ValidationError('GSTIN is required when GST is declared', 'GSTIN_REQUIRED');
+  }
 
   const billingSameAsDispatch = body.billingSameAsDispatch ?? true;
   await db
@@ -56,7 +64,7 @@ app.post('/api/seller/onboard', requireAuth, async (c) => {
       billingCity: billingSameAsDispatch ? body.pickupCity ?? null : body.billingCity ?? null,
       billingState: billingSameAsDispatch ? body.pickupState ?? null : body.billingState ?? null,
       billingPincode: billingSameAsDispatch ? body.pickupPincode ?? null : body.billingPincode ?? null,
-      hasGst: body.hasGst ?? true,
+      hasGst,
       gstNumber: body.gstNumber ?? null,
       legalBusinessName: body.legalBusinessName ?? null,
       panNumber: body.panNumber ?? null,
@@ -77,7 +85,7 @@ app.post('/api/seller/onboard', requireAuth, async (c) => {
         pickupCity: body.pickupCity ?? null,
         pickupState: body.pickupState ?? null,
         pickupPincode: body.pickupPincode ?? null,
-        hasGst: body.hasGst ?? true,
+        hasGst,
         gstNumber: body.gstNumber ?? null,
         legalBusinessName: body.legalBusinessName ?? null,
         panNumber: body.panNumber ?? null,
@@ -96,14 +104,15 @@ app.post('/api/seller/onboard', requireAuth, async (c) => {
     .set({ role: 'seller', updatedAt: new Date().toISOString() })
     .where(eq(users.clerkId, c.get('clerkId')));
 
-  return c.json({ seller: (await db.select().from(sellers).where(eq(sellers.userId, c.get('clerkId'))).limit(1))[0] });
+  const [seller] = await db.select().from(sellers).where(eq(sellers.userId, c.get('clerkId'))).limit(1);
+  return ok(c, { seller });
 });
 
 /** Seller profile for the studio. */
 app.get('/api/seller/me', requireAuth, async (c) => {
   const db = initDb(c.env.DB);
   const [seller] = await db.select().from(sellers).where(eq(sellers.userId, c.get('clerkId'))).limit(1);
-  return c.json({ seller: seller ?? null });
+  return ok(c, { seller: seller ?? null });
 });
 
 /** Seller payout ledger (buyer-safe fields only). */
@@ -115,7 +124,7 @@ app.get('/api/seller/payouts', requireAuth, async (c) => {
     .where(eq(payouts.sellerId, c.get('clerkId')))
     .orderBy(desc(payouts.createdAt))
     .all();
-  return c.json({ payouts: rows });
+  return ok(c, { payouts: rows });
 });
 
 /** All reviews on the seller's artworks (with artwork title), newest first. */
@@ -129,26 +138,23 @@ app.get('/api/seller/reviews', requireAuth, async (c) => {
     .where(eq(artworks.sellerId, me))
     .orderBy(desc(reviews.createdAt))
     .all();
-  return c.json({ reviews: rows });
+  return ok(c, { reviews: rows });
 });
 
 /** Seller (or admin) moderates a review on their own artwork. */
 app.post('/api/reviews/:id/moderate', requireAuth, async (c) => {
   const db = initDb(c.env.DB);
-  const id = Number(c.req.param('id'));
-  const body = (await c.req.json()) as { status?: 'approved' | 'rejected' };
-  if (body.status !== 'approved' && body.status !== 'rejected') {
-    return c.json({ error: 'Status must be approved or rejected' }, 400);
-  }
+  const id = parseOrThrow(idSchema, c.req.param('id'));
+  const body = parseOrThrow(moderateSchema, await readJson(c));
   const [row] = await db
     .select({ review: reviews, artwork: artworks })
     .from(reviews)
     .innerJoin(artworks, eq(reviews.artworkId, artworks.id))
     .where(eq(reviews.id, id))
     .limit(1);
-  if (!row) return c.json({ error: 'Not found' }, 404);
+  if (!row) throw new NotFoundError('Review not found');
   if (row.artwork.sellerId !== c.get('clerkId') && !c.get('isAdmin')) {
-    return c.json({ error: 'Forbidden' }, 403);
+    throw new ForbiddenError('Forbidden');
   }
   await db.update(reviews).set({ status: body.status }).where(eq(reviews.id, id));
 
@@ -165,7 +171,7 @@ app.post('/api/reviews/:id/moderate', requireAuth, async (c) => {
     .update(artworks)
     .set({ rating: avg10, ratingCount: approved.length })
     .where(eq(artworks.id, row.artwork.id));
-  return c.json({ ok: true });
+  return ok(c, { ok: true });
 });
 
 export default app;

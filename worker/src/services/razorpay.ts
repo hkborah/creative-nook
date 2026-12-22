@@ -1,4 +1,5 @@
 import type { Env } from '../db/client';
+import { ExternalServiceError } from '../core/errors';
 
 /**
  * Razorpay service — server-side source of truth for amounts.
@@ -63,7 +64,10 @@ export async function createRazorpayOrder(
   });
   const data = (await res.json()) as { id?: string; error?: { description?: string } };
   if (!res.ok || !data.id) {
-    throw new Error(`Razorpay order creation failed: ${data.error?.description ?? res.status}`);
+    throw new ExternalServiceError(
+      `Razorpay order creation failed: ${data.error?.description ?? res.status}`,
+      'RAZORPAY_ORDER_FAILED',
+    );
   }
   return { id: data.id, key_id: cfg.keyId };
 }

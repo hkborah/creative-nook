@@ -1,12 +1,67 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { and, desc, eq, like, or, sql } from 'drizzle-orm';
 import { initDb, getSettings, type Env } from '../db/client';
 import { artworks, reviews, sellers } from '../db/schema';
 import { computePricing } from '../../../shared/pricing';
 import { requireAuth } from '../auth';
+import { requireApprovedSeller } from '../middleware/seller';
+import { ok, parseOrThrow, readJson } from '../core/http';
+import { ForbiddenError, NotFoundError } from '../core/errors';
 import { TOUCH_DRY_HOURS, valuationBandForPrice } from '../../../shared/taxonomy';
 
 const app = new Hono<{ Bindings: Env }>();
+
+const idSchema = z.coerce.number().int().positive();
+
+const listQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  medium: z.string().max(100).optional(),
+  format: z.string().max(100).optional(),
+  valuation: z.string().max(100).optional(),
+  scale: z.string().max(100).optional(),
+  availability: z.enum(['drop_01', 'collector_resale', 'b2b_staged']).optional(),
+  sort: z.enum(['newest', 'price_asc', 'price_desc']).optional().default('newest'),
+});
+
+const artworkCreateSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(5000).optional(),
+  mediumTier: z.string().trim().min(1).max(100),
+  mediumSubvariant: z.string().max(100).optional(),
+  substrate: z.string().trim().min(1).max(100),
+  panelFormat: z.string().trim().min(1).max(100),
+  framingState: z.string().trim().min(1).max(100),
+  movementTag: z.string().trim().min(1).max(100),
+  widthIn: z.number().positive(),
+  heightIn: z.number().positive(),
+  scaleBand: z.string().trim().min(1).max(100),
+  colorPalette: z.array(z.string().max(50)).max(50).optional(),
+  orientation: z.string().max(50).optional(),
+  priceExpected: z.number().int().positive(),
+  roundEnabled: z.boolean().optional(),
+  weightKg: z.number().positive().optional(),
+  dispatchLeadDays: z.number().int().min(0).max(365).optional(),
+  availability: z.enum(['drop_01', 'collector_resale', 'b2b_staged']).optional(),
+  imageUrl: z.string().max(2048).optional(),
+  versoScanUrl: z.string().max(2048).optional(),
+  creationYear: z.string().max(20).optional(),
+  completionDate: z.string().max(50).optional(),
+  editionDetails: z.string().max(1000).optional(),
+  signatureLocation: z.string().max(200).optional(),
+  storageAdvice: z.string().max(1000).optional(),
+  hsnCode: z.string().max(20).optional(),
+});
+
+const artworkUpdateSchema = artworkCreateSchema.partial();
+
+const reviewSchema = z.object({
+  stars: z.number().int().min(1).max(5),
+  comment: z.string().max(2000).optional(),
+  reviewerName: z.string().max(100).optional(),
+});
+
+type ArtworkInput = z.infer<typeof artworkCreateSchema>;
 
 /** Attach the seller's store name to artwork rows. */
 async function withSellerNames(
@@ -23,41 +78,34 @@ async function withSellerNames(
 /** Public catalog — only live artworks. 5 filter controls + search + sort. */
 app.get('/api/artworks', async (c) => {
   const db = initDb(c.env.DB);
-  const q = c.req.query('q');
-  const medium = c.req.query('medium');
-  const format = c.req.query('format');
-  const valuation = c.req.query('valuation');
-  const scale = c.req.query('scale');
-  const availability = c.req.query('availability');
-  const sort = c.req.query('sort') ?? 'newest';
+  const query = parseOrThrow(listQuerySchema, c.req.query());
 
-  let query = db.select().from(artworks).where(eq(artworks.status, 'live')).$dynamic();
-  if (medium && medium !== 'all') query = query.where(eq(artworks.mediumTier, medium));
-  if (format) query = query.where(eq(artworks.panelFormat, format));
-  if (valuation) query = query.where(eq(artworks.valuationBand, valuation));
-  if (scale) query = query.where(eq(artworks.scaleBand, scale));
-  if (availability) {
-    query = query.where(
-      eq(artworks.availability, availability as 'drop_01' | 'collector_resale' | 'b2b_staged'),
-    );
+  let stmt = db.select().from(artworks).where(eq(artworks.status, 'live')).$dynamic();
+  if (query.medium && query.medium !== 'all') stmt = stmt.where(eq(artworks.mediumTier, query.medium));
+  if (query.format) stmt = stmt.where(eq(artworks.panelFormat, query.format));
+  if (query.valuation) stmt = stmt.where(eq(artworks.valuationBand, query.valuation));
+  if (query.scale) stmt = stmt.where(eq(artworks.scaleBand, query.scale));
+  if (query.availability) stmt = stmt.where(eq(artworks.availability, query.availability));
+  if (query.q) {
+    const pattern = `%${query.q}%`;
+    const searchCondition = or(like(artworks.title, pattern), like(artworks.sku, pattern));
+    if (searchCondition) stmt = stmt.where(searchCondition);
   }
-  if (q) query = query.where(or(like(artworks.title, `%${q}%`), like(artworks.sku, `%${q}%`))!);
 
   let orderBy = desc(artworks.createdAt);
-  if (sort === 'price_asc') orderBy = sql`${artworks.preGstPrice} asc`;
-  if (sort === 'price_desc') orderBy = sql`${artworks.preGstPrice} desc`;
+  if (query.sort === 'price_asc') orderBy = sql`${artworks.preGstPrice} asc`;
+  if (query.sort === 'price_desc') orderBy = sql`${artworks.preGstPrice} desc`;
 
-  const rows = await query.orderBy(orderBy).all();
-  return c.json({ artworks: await withSellerNames(db, rows) });
+  const rows = await stmt.orderBy(orderBy).all();
+  return ok(c, { artworks: await withSellerNames(db, rows) });
 });
 
 /** Public artwork detail + approved reviews. */
 app.get('/api/artworks/:id', async (c) => {
   const db = initDb(c.env.DB);
-  const id = Number(c.req.param('id'));
-  if (!Number.isFinite(id)) return c.json({ error: 'Invalid artwork id' }, 400);
+  const id = parseOrThrow(idSchema, c.req.param('id'));
   const [art] = await db.select().from(artworks).where(eq(artworks.id, id)).limit(1);
-  if (!art) return c.json({ error: 'Not found' }, 404);
+  if (!art) throw new NotFoundError('Artwork not found');
   const revs = await db
     .select()
     .from(reviews)
@@ -65,7 +113,7 @@ app.get('/api/artworks/:id', async (c) => {
     .orderBy(desc(reviews.createdAt))
     .all();
   const [withName] = await withSellerNames(db, [art]);
-  return c.json({ artwork: withName, reviews: revs });
+  return ok(c, { artwork: withName, reviews: revs });
 });
 
 /** Seller's own artworks (all statuses). */
@@ -77,53 +125,14 @@ app.get('/api/seller/artworks', requireAuth, async (c) => {
     .where(eq(artworks.sellerId, c.get('clerkId')))
     .orderBy(desc(artworks.createdAt))
     .all();
-  return c.json({ artworks: await withSellerNames(db, rows) });
+  return ok(c, { artworks: await withSellerNames(db, rows) });
 });
 
-interface ArtworkInput {
-  title: string;
-  description?: string;
-  mediumTier: string;
-  mediumSubvariant?: string;
-  substrate: string;
-  panelFormat: string;
-  framingState: string;
-  movementTag: string;
-  widthIn: number;
-  heightIn: number;
-  scaleBand: string;
-  colorPalette?: string[];
-  orientation?: string;
-  priceExpected: number; // PAISE — seller's expected earnings
-  roundEnabled: boolean;
-  weightKg?: number;
-  dispatchLeadDays?: number;
-  availability?: 'drop_01' | 'collector_resale' | 'b2b_staged';
-  imageUrl?: string;
-  versoScanUrl?: string;
-  creationYear?: string;
-  completionDate?: string;
-  editionDetails?: string;
-  signatureLocation?: string;
-  storageAdvice?: string;
-  hsnCode?: string;
-}
-
 /** Seller creates an artwork — the server computes and stores ALL pricing. */
-app.post('/api/artworks', requireAuth, async (c) => {
+app.post('/api/artworks', requireAuth, requireApprovedSeller, async (c) => {
   const db = initDb(c.env.DB);
   const settings = await getSettings(db, c.env);
-  const body = (await c.req.json()) as ArtworkInput;
-
-  if (!body.title || !body.mediumTier || !body.substrate || !body.panelFormat || !body.framingState || !body.movementTag) {
-    return c.json({ error: 'Missing required taxonomy fields' }, 400);
-  }
-  if (!body.widthIn || !body.heightIn || !body.scaleBand) {
-    return c.json({ error: 'Missing dimensions or scale band' }, 400);
-  }
-  if (!Number.isFinite(body.priceExpected) || body.priceExpected <= 0) {
-    return c.json({ error: 'Expected earnings must be a positive amount' }, 400);
-  }
+  const body: ArtworkInput = parseOrThrow(artworkCreateSchema, await readJson(c));
 
   const pricing = computePricing(body.priceExpected, settings, body.roundEnabled ?? true);
 
@@ -177,19 +186,19 @@ app.post('/api/artworks', requireAuth, async (c) => {
     hsnCode: body.hsnCode ?? '9701',
   };
   const result = await db.insert(artworks).values(row).returning();
-  return c.json({ artwork: result[0], pricing }, 201);
+  return ok(c, { artwork: result[0], pricing }, 201);
 });
 
 /** Seller updates an artwork (not while sold) — pricing recomputed server-side. */
-app.put('/api/artworks/:id', requireAuth, async (c) => {
+app.put('/api/artworks/:id', requireAuth, requireApprovedSeller, async (c) => {
   const db = initDb(c.env.DB);
   const settings = await getSettings(db, c.env);
-  const id = Number(c.req.param('id'));
-  const body = (await c.req.json()) as Partial<ArtworkInput>;
+  const id = parseOrThrow(idSchema, c.req.param('id'));
+  const body: Partial<ArtworkInput> = parseOrThrow(artworkUpdateSchema, await readJson(c));
   const [existing] = await db.select().from(artworks).where(eq(artworks.id, id)).limit(1);
-  if (!existing) return c.json({ error: 'Not found' }, 404);
+  if (!existing) throw new NotFoundError('Artwork not found');
   if (existing.sellerId !== c.get('clerkId') && !c.get('isAdmin')) {
-    return c.json({ error: 'Forbidden' }, 403);
+    throw new ForbiddenError('You do not own this artwork');
   }
 
   const pricing = computePricing(
@@ -225,32 +234,29 @@ app.put('/api/artworks/:id', requireAuth, async (c) => {
   patch.valuationBand = valuationBandForPrice(pricing.preGstPrice);
 
   const result = await db.update(artworks).set(patch).where(eq(artworks.id, id)).returning();
-  return c.json({ artwork: result[0], pricing });
+  return ok(c, { artwork: result[0], pricing });
 });
 
 /** Seller archives an artwork. */
-app.delete('/api/artworks/:id', requireAuth, async (c) => {
+app.delete('/api/artworks/:id', requireAuth, requireApprovedSeller, async (c) => {
   const db = initDb(c.env.DB);
-  const id = Number(c.req.param('id'));
+  const id = parseOrThrow(idSchema, c.req.param('id'));
   const [existing] = await db.select().from(artworks).where(eq(artworks.id, id)).limit(1);
-  if (!existing) return c.json({ error: 'Not found' }, 404);
+  if (!existing) throw new NotFoundError('Artwork not found');
   if (existing.sellerId !== c.get('clerkId') && !c.get('isAdmin')) {
-    return c.json({ error: 'Forbidden' }, 403);
+    throw new ForbiddenError('You do not own this artwork');
   }
   await db.update(artworks).set({ status: 'archived', updatedAt: new Date().toISOString() }).where(eq(artworks.id, id));
-  return c.json({ ok: true });
+  return ok(c, { ok: true });
 });
 
 /** Buyer submits a review (pending until the seller approves). */
 app.post('/api/artworks/:id/reviews', requireAuth, async (c) => {
   const db = initDb(c.env.DB);
-  const id = Number(c.req.param('id'));
-  const body = (await c.req.json()) as { stars: number; comment?: string; reviewerName?: string };
-  if (!Number.isFinite(body.stars) || body.stars < 1 || body.stars > 5) {
-    return c.json({ error: 'Stars must be between 1 and 5' }, 400);
-  }
+  const id = parseOrThrow(idSchema, c.req.param('id'));
+  const body = parseOrThrow(reviewSchema, await readJson(c));
   const [art] = await db.select().from(artworks).where(eq(artworks.id, id)).limit(1);
-  if (!art) return c.json({ error: 'Not found' }, 404);
+  if (!art) throw new NotFoundError('Artwork not found');
   const row = await db
     .insert(reviews)
     .values({
@@ -262,7 +268,7 @@ app.post('/api/artworks/:id/reviews', requireAuth, async (c) => {
       status: 'pending',
     })
     .returning();
-  return c.json({ review: row[0] }, 201);
+  return ok(c, { review: row[0] }, 201);
 });
 
 export default app;
