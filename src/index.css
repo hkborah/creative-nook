@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --color-theme-bg: var(--bg-color);
+  --color-theme-text: var(--text-color);
+  --color-theme-accent: var(--accent-color);
+  --color-theme-card: var(--card-bg);
+  --color-theme-border: var(--border-color);
+
+  --font-display: "Playfair Display", serif;
+  --font-sans: "Inter", sans-serif;
+}
+
+:root {
+  /* Light Mode Palette */
+  --bg-color: #FAF8F5;
+  --text-color: #1A1A1A;
+  --accent-color: #C87A5A;
+  --card-bg: #FFFFFF;
+  --border-color: #E8E4DE;
+}
+
+html[data-theme="dark"] {
+  /* Dark Mode Palette */
+  --bg-color: #121212;
+  --text-color: #E5E5E5;
+  --accent-color: #E89070;
+  --card-bg: #1E1E1E;
+  --border-color: #333333;
+}
+
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.3s ease-out forwards;
+}
+
+/* Used across ~25 components in the original build but was never defined there */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+}
+
+::selection {
+  background-color: var(--accent-color);
+  color: #fff;
+}
+
+/* Scrollbar helpers referenced in the original build but never defined */
+.custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
