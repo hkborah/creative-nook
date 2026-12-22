@@ -1,7 +1,10 @@
 /**
- * API client — all calls go to the Cloudflare Worker at /api (Vite proxies to
- * wrangler dev in development). Authenticated calls carry the Clerk session token.
+ * API client — all calls go to the Cloudflare Worker.
+ * In dev, Vite proxies /api to wrangler dev.
+ * In production, VITE_API_BASE_URL points to the Worker URL (e.g.
+ * https://creativenook-api.hkborah.workers.dev).
  */
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
 export class ApiError extends Error {
   status: number;
@@ -22,7 +25,7 @@ export async function apiFetch<T = unknown>(
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(opts.body);
   }
-  const res = await fetch(path, { method: opts.method ?? 'GET', headers, body });
+  const res = await fetch(`${API_BASE}${path}`, { method: opts.method ?? 'GET', headers, body });
   const text = await res.text();
   let data: unknown = null;
   try {
@@ -50,7 +53,7 @@ export const api = {
 
 /** Upload an image directly to R2 through the Worker. */
 export async function uploadImage(file: File, token: string): Promise<string> {
-  const res = await fetch('/api/uploads', {
+  const res = await fetch(`${API_BASE}/uploads`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
