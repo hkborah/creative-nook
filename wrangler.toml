@@ -7,7 +7,7 @@ compatibility_date = "2025-06-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "creativenook-db"
-database_id = "11111111-1111-1111-1111-111111111111"
+database_id = "3a31af27-ad8c-4131-9f50-c0f624356e8e"
 migrations_dir = "worker/migrations"
 
 # R2 bucket for artwork images (create via: wrangler r2 bucket create creativenook-media)
@@ -18,17 +18,18 @@ bucket_name = "creativenook-media"
 # KV for session/cache (create via: wrangler kv namespace create creativenook-kv)
 [[kv_namespaces]]
 binding = "KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "fcf64e6d321442ca9c835c11cbed5ef2"
 
 [vars]
 # Creative Nook settings — admin email is the platform operator.
 CN_ADMIN_EMAIL = "hkborah@gmail.com"
-# Fallbacks so the Worker boots without secrets; override with `wrangler secret put`.
+# Fallbacks so the Worker boots without secrets.
+# Note: values supplied as Worker secrets (wrangler secret put) must NOT also be
+# listed here — Cloudflare rejects a secret whose binding name already exists.
 RAZORPAY_KEY_ID = "rzp_test_fallback"
 RAZORPAY_KEY_SECRET = "rzp_secret_fallback"
 RAZORPAY_WEBHOOK_SECRET = ""
 SHIPROCKET_EMAIL = ""
 SHIPROCKET_PASSWORD = ""
 SHIPROCKET_WEBHOOK_TOKEN = "sr-webhook-dev-token"
-CLERK_SECRET_KEY = ""
 FRONTEND_ORIGIN = "http://localhost:5173"

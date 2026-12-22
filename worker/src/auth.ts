@@ -26,9 +26,30 @@ export async function requireAuth(c: Context<{ Bindings: Env }>, next: Next) {
     const claims = await verifyToken(token, {
       secretKey: c.env.CLERK_SECRET_KEY,
     });
-    const email = (claims.email as string | undefined) ?? '';
-    const firstName = (claims.first_name as string | undefined) ?? '';
-    const lastName = (claims.last_name as string | undefined) ?? '';
+    let email = (claims.email as string | undefined) ?? '';
+    let firstName = (claims.first_name as string | undefined) ?? '';
+    let lastName = (claims.last_name as string | undefined) ?? '';
+    // Clerk session tokens only carry the email/name claims if the instance's
+    // "Customize session token" is configured. Fall back to the Backend API so
+    // admin detection and user sync work with the default token as well.
+    if (!email && claims.sub) {
+      const res = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(claims.sub)}`, {
+        headers: { Authorization: `Bearer ${c.env.CLERK_SECRET_KEY}` },
+      });
+      if (res.ok) {
+        const u = (await res.json()) as {
+          email_addresses?: { id: string; email_address: string }[];
+          primary_email_address_id?: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
+        };
+        const primary =
+          u.email_addresses?.find((e) => e.id === u.primary_email_address_id) ?? u.email_addresses?.[0];
+        email = primary?.email_address ?? '';
+        firstName = u.first_name ?? firstName;
+        lastName = u.last_name ?? lastName;
+      }
+    }
     c.set('clerkId', claims.sub);
     c.set('email', email);
     c.set('name', `${firstName} ${lastName}`.trim());
