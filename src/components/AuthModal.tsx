@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X, Mail, Lock, AlertCircle, Loader2, KeyRound, CheckCircle2, ArrowLeft } from 'lucide-react';
-import { useAuth, useSignIn, useSignUp } from '@clerk/clerk-react';
+import { useAuth, useSignIn, useSignUp } from '@clerk/react';
 import { CLERK_ENABLED } from '../lib/clerk';
 import LegalTermsModal from './LegalTermsModal';
 
@@ -13,8 +13,8 @@ interface AuthModalProps {
 
 function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signin' }: AuthModalProps) {
   const { isSignedIn } = useAuth();
-  const { isLoaded: signInLoaded, signIn, setActive } = useSignIn();
-  const { isLoaded: signUpLoaded, signUp, setActive: setSignUpActive } = useSignUp();
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
 
   const [isLogin, setIsLogin] = useState(initialMode === 'signin');
   const [isForgot, setIsForgot] = useState(false);
@@ -25,7 +25,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
-  const [needsVerification, setNeedsVerification] = useState(false);
+  const [pendingVerification, setPendingVerification] = useState<'signup' | 'signin' | null>(null);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [errorMessage, setErrorMessage] = useState<{ text: string; action?: 'switch_signup' | 'switch_signin' } | null>(null);
@@ -46,14 +46,19 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
     setIsLogin(loginMode);
     setIsForgot(false);
     setResetSent(false);
-    setNeedsVerification(false);
+    setPendingVerification(null);
     setErrorMessage(null);
   };
 
   const friendly = (err: unknown): { text: string; action?: 'switch_signup' | 'switch_signin' } => {
-    const msg = err instanceof Error ? err.message : '';
-    const e = (err as { errors?: { code?: string; longMessage?: string }[] })?.errors?.[0];
-    const code = e?.code ?? '';
+    const e = err as {
+      code?: string;
+      longMessage?: string;
+      message?: string;
+      errors?: { code?: string; longMessage?: string }[];
+    } | null;
+    const code = e?.code ?? e?.errors?.[0]?.code ?? '';
+    const msg = e?.longMessage ?? e?.message ?? (err instanceof Error ? err.message : '');
     if (code === 'form_identifier_not_found' || /no account|not found/i.test(msg)) {
       return { text: "You don't have an active account with Creative Nook yet. Please create a new account to get started.", action: 'switch_signup' };
     }
@@ -72,35 +77,70 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
     return { text: msg || 'Authentication failed. Please try again.' };
   };
 
+  // Core 3: finalize() activates the session created by a completed sign-in/sign-up.
+  const activateSession = async (flow: 'signin' | 'signup') => {
+    const resource = flow === 'signin' ? signIn : signUp;
+    const { error } = await resource.finalize({
+      navigate: ({ session, decorateUrl }) => {
+        if (session?.currentTask) return;
+        const url = decorateUrl('/');
+        if (url.startsWith('http')) window.location.href = url;
+      },
+    });
+    if (error) throw error;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setLoading(true);
     try {
       if (isLogin) {
-        if (!signInLoaded || !signIn || !setActive) throw new Error('Sign-in is not ready yet.');
-        const result = await signIn.create({ identifier: email.trim(), password });
-        if (result.status === 'complete') {
-          await setActive({ session: result.createdSessionId });
+        const { error } = await signIn.password({ emailAddress: email.trim(), password });
+        if (error) {
+          setErrorMessage(friendly(error));
+          return;
+        }
+        if (signIn.status === 'complete') {
+          await activateSession('signin');
           onClose();
           onAuthenticated?.();
+        } else if (signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor') {
+          const emailCodeFactor = signIn.supportedSecondFactors.find((f) => f.strategy === 'email_code');
+          if (!emailCodeFactor) {
+            setErrorMessage({ text: 'Additional verification required. Please complete it to continue.' });
+            return;
+          }
+          const { error: sendError } = await signIn.mfa.sendEmailCode();
+          if (sendError) {
+            setErrorMessage(friendly(sendError));
+            return;
+          }
+          setPendingVerification('signin');
         } else {
           setErrorMessage({ text: 'Additional verification required. Please complete it to continue.' });
         }
       } else {
-        if (!signUpLoaded || !signUp || !setSignUpActive) throw new Error('Sign-up is not ready yet.');
         if (!agreedToTerms) {
           setErrorMessage({ text: 'Please agree to the Terms of Service to create an account.' });
           return;
         }
-        const result = await signUp.create({ emailAddress: email.trim(), password });
-        if (result.status === 'complete') {
-          await setSignUpActive({ session: result.createdSessionId });
+        const { error } = await signUp.password({ emailAddress: email.trim(), password });
+        if (error) {
+          setErrorMessage(friendly(error));
+          return;
+        }
+        if (signUp.status === 'complete') {
+          await activateSession('signup');
           onClose();
           onAuthenticated?.();
         } else {
-          await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
-          setNeedsVerification(true);
+          const { error: sendError } = await signUp.verifications.sendEmailCode();
+          if (sendError) {
+            setErrorMessage(friendly(sendError));
+            return;
+          }
+          setPendingVerification('signup');
         }
       }
     } catch (err) {
@@ -116,14 +156,32 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
     setErrorMessage(null);
     setLoading(true);
     try {
-      if (!signUp || !setSignUpActive) throw new Error('Sign-up is not ready yet.');
-      const result = await signUp.attemptEmailAddressVerification({ code: verificationCode });
-      if (result.status === 'complete') {
-        await setSignUpActive({ session: result.createdSessionId });
-        onClose();
-        onAuthenticated?.();
-      } else {
-        setErrorMessage({ text: 'Could not verify the code. Please check your inbox and try again.' });
+      if (pendingVerification === 'signup') {
+        const { error } = await signUp.verifications.verifyEmailCode({ code: verificationCode });
+        if (error) {
+          setErrorMessage(friendly(error));
+          return;
+        }
+        if (signUp.status === 'complete') {
+          await activateSession('signup');
+          onClose();
+          onAuthenticated?.();
+        } else {
+          setErrorMessage({ text: 'Could not verify the code. Please check your inbox and try again.' });
+        }
+      } else if (pendingVerification === 'signin') {
+        const { error } = await signIn.mfa.verifyEmailCode({ code: verificationCode });
+        if (error) {
+          setErrorMessage(friendly(error));
+          return;
+        }
+        if (signIn.status === 'complete') {
+          await activateSession('signin');
+          onClose();
+          onAuthenticated?.();
+        } else {
+          setErrorMessage({ text: 'Could not verify the code. Please check your inbox and try again.' });
+        }
       }
     } catch (err) {
       console.error('Verification error:', err);
@@ -137,12 +195,15 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
     setErrorMessage(null);
     setLoading(true);
     try {
-      if (!signIn) throw new Error('Sign-in is not ready yet.');
-      await signIn.authenticateWithRedirect({
+      const { error } = await signIn.sso({
         strategy: 'oauth_google',
-        redirectUrl: window.location.origin + '/',
-        redirectUrlComplete: window.location.href,
+        redirectUrl: '/',
+        redirectCallbackUrl: '/sso-callback',
       });
+      if (error) {
+        setErrorMessage(friendly(error));
+        setLoading(false);
+      }
     } catch (err) {
       console.error(err);
       setErrorMessage(friendly(err));
@@ -159,18 +220,17 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
     setResetLoading(true);
     setErrorMessage(null);
     try {
-      if (!signIn) throw new Error('Sign-in is not ready yet.');
-      const first = await signIn.create({ identifier: email.trim() });
-      if (first.status === 'needs_first_factor' || first.status === 'complete') {
-        try {
-          await first.create({ strategy: 'reset_password_email_code', identifier: email.trim() });
-          setResetSent(true);
-        } catch (inner) {
-          setErrorMessage(friendly(inner));
-        }
-      } else {
-        setResetSent(true);
+      const { error: createError } = await signIn.create({ identifier: email.trim() });
+      if (createError) {
+        setErrorMessage(friendly(createError));
+        return;
       }
+      const { error: sendError } = await signIn.resetPasswordEmailCode.sendCode();
+      if (sendError) {
+        setErrorMessage(friendly(sendError));
+        return;
+      }
+      setResetSent(true);
     } catch (err) {
       console.error('Password reset error:', err);
       setErrorMessage(friendly(err));
@@ -184,14 +244,21 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
     setResetLoading(true);
     setErrorMessage(null);
     try {
-      if (!signIn || !setActive) throw new Error('Sign-in is not ready yet.');
-      const result = await signIn.attemptFirstFactor({
-        strategy: 'reset_password_email_code',
-        code: resetCode,
+      const { error: verifyError } = await signIn.resetPasswordEmailCode.verifyCode({ code: resetCode });
+      if (verifyError) {
+        setErrorMessage(friendly(verifyError));
+        return;
+      }
+      const { error: pwError } = await signIn.resetPasswordEmailCode.submitPassword({
         password: resetNewPassword,
+        signOutOfOtherSessions: true,
       });
-      if (result.status === 'complete') {
-        await setActive({ session: result.createdSessionId });
+      if (pwError) {
+        setErrorMessage(friendly(pwError));
+        return;
+      }
+      if (signIn.status === 'complete') {
+        await activateSession('signin');
         setIsForgot(false);
         setIsLogin(true);
         setResetSent(false);
@@ -335,7 +402,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
               </form>
             )}
           </div>
-        ) : needsVerification ? (
+        ) : pendingVerification !== null ? (
           <div className="space-y-5 animate-fade-in">
             <div className="flex items-center justify-center w-12 h-12 rounded-full bg-theme-accent/10 text-theme-accent mx-auto mb-2">
               <Mail size={22} />
@@ -343,7 +410,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
             <div className="text-center">
               <h2 className="font-display text-2xl mb-1.5">Verify Your Email</h2>
               <p className="text-xs sm:text-sm opacity-70 leading-relaxed font-sans">
-                We've sent a 6-digit verification code to <strong>{email}</strong>. Enter it below to activate your account.
+                We've sent a 6-digit verification code to <strong>{email}</strong>. Enter it below to {pendingVerification === 'signup' ? 'activate your account' : 'finish signing in'}.
               </p>
             </div>
 
@@ -372,7 +439,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
                 className="w-full bg-theme-text text-theme-bg px-6 py-3 text-xs uppercase tracking-widest font-bold hover:opacity-80 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading && <Loader2 size={14} className="animate-spin" />}
-                {loading ? 'Verifying...' : 'Verify & Create Account'}
+                {loading ? 'Verifying...' : pendingVerification === 'signup' ? 'Verify & Create Account' : 'Verify & Sign In'}
               </button>
             </form>
           </div>

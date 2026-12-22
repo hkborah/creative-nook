@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@clerk/backend": "^3.41.0",
-    "@clerk/clerk-react": "^5.61.12",
+    "@clerk/react": "^6.22.4",
     "@tailwindcss/vite": "^4.3.5",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.5",

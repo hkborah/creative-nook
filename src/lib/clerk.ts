@@ -1,4 +1,4 @@
-import { useAuth, useUser } from '@clerk/clerk-react';
+import { useAuth, useUser } from '@clerk/react';
 
 /**
  * Clerk is enabled only when a publishable key is configured (local visual dev
