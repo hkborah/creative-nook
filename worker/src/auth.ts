@@ -13,6 +13,7 @@ declare module 'hono' {
     email: string;
     name: string;
     isAdmin: boolean;
+    isSuperAdmin: boolean;
   }
 }
 
@@ -50,10 +51,19 @@ export async function requireAuth(c: Context<{ Bindings: Env }>, next: Next) {
         lastName = u.last_name ?? lastName;
       }
     }
+    const normalizedEmail = email.trim().toLowerCase();
+    const superAdminEmail = (c.env.CN_ADMIN_EMAIL ?? '').trim().toLowerCase();
+    const additionalAdmins = (c.env.CN_ADMIN_EMAILS ?? '')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    const isSuperAdmin = normalizedEmail !== '' && normalizedEmail === superAdminEmail;
+    const isAdmin = isSuperAdmin || additionalAdmins.includes(normalizedEmail);
     c.set('clerkId', claims.sub);
     c.set('email', email);
     c.set('name', `${firstName} ${lastName}`.trim());
-    c.set('isAdmin', email === c.env.CN_ADMIN_EMAIL);
+    c.set('isAdmin', isAdmin);
+    c.set('isSuperAdmin', isSuperAdmin);
     await next();
   } catch {
     return c.json({ error: 'Invalid or expired token' }, 401);

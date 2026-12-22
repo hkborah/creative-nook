@@ -47,6 +47,7 @@ export interface Env {
   MEDIA: R2Bucket;
   KV: KVNamespace;
   CN_ADMIN_EMAIL: string;
+  CN_ADMIN_EMAILS?: string;
   RAZORPAY_KEY_ID: string;
   RAZORPAY_KEY_SECRET: string;
   RAZORPAY_WEBHOOK_SECRET: string;

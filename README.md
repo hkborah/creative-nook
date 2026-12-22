@@ -71,7 +71,8 @@ Worker (set with `npx wrangler secret put <NAME>` or in `wrangler.toml` vars):
 | Variable | Purpose |
 |----------|---------|
 | `CLERK_SECRET_KEY` | Clerk backend API (JWT verification) |
-| `CN_ADMIN_EMAIL` | Platform operator email — gets the Admin role (default `hkborah@gmail.com`) |
+| `CN_ADMIN_EMAIL` | Platform operator email — the superadmin (default `hkborah@gmail.com`) |
+| `CN_ADMIN_EMAILS` | Additional admin emails, comma-separated (e.g. `ashna.mishra@creativenook.in`) |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay API keys |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook HMAC secret |
 | `SHIPROCKET_EMAIL` / `SHIPROCKET_PASSWORD` | Shiprocket API login |

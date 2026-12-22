@@ -23,6 +23,7 @@ app.get('/api/settings/public', async (c) => {
 app.get('/api/me', requireAuth, async (c) => {
   const db = initDb(c.env.DB);
   const me = c.get('clerkId');
+  const isAdmin = c.get('isAdmin');
   const [user] = await db.select().from(users).where(eq(users.clerkId, me)).limit(1);
   if (!user) {
     await db
@@ -31,14 +32,22 @@ app.get('/api/me', requireAuth, async (c) => {
         clerkId: me,
         email: c.get('email'),
         name: c.get('name') || c.get('email').split('@')[0],
-        role: c.get('isAdmin') ? 'admin' : 'buyer',
+        role: isAdmin ? 'admin' : 'buyer',
       })
       .onConflictDoNothing();
+  } else if (isAdmin && user.role !== 'admin') {
+    // Admin access is granted by email config (CN_ADMIN_EMAIL / CN_ADMIN_EMAILS);
+    // keep the stored role in sync with it.
+    await db.update(users).set({ role: 'admin', updatedAt: new Date().toISOString() }).where(eq(users.clerkId, me));
+  } else if (!isAdmin && user.role === 'admin') {
+    // No longer configured as an admin — drop the stale admin role.
+    await db.update(users).set({ role: 'buyer', updatedAt: new Date().toISOString() }).where(eq(users.clerkId, me));
   }
   const [fresh] = await db.select().from(users).where(eq(users.clerkId, me)).limit(1);
   return c.json({
     user: fresh,
-    role: c.get('isAdmin') ? 'admin' : fresh?.role ?? 'buyer',
+    role: isAdmin ? 'admin' : fresh?.role === 'admin' ? 'buyer' : fresh?.role ?? 'buyer',
+    isSuperAdmin: c.get('isSuperAdmin'),
   });
 });
 

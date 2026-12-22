@@ -21,8 +21,10 @@ binding = "KV"
 id = "fcf64e6d321442ca9c835c11cbed5ef2"
 
 [vars]
-# Creative Nook settings — admin email is the platform operator.
+# Creative Nook settings — the platform operator (superadmin) email.
 CN_ADMIN_EMAIL = "hkborah@gmail.com"
+# Additional admin emails, comma-separated. CN_ADMIN_EMAIL stays the superadmin.
+CN_ADMIN_EMAILS = "ashna.mishra@creativenook.in"
 # Fallbacks so the Worker boots without secrets.
 # Note: values supplied as Worker secrets (wrangler secret put) must NOT also be
 # listed here — Cloudflare rejects a secret whose binding name already exists.
