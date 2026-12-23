@@ -129,8 +129,8 @@ scripts/           seed + pricing tests
 - **Taxonomy**: 5 medium tiers (Oil on Canvas/Linen, Acrylic on Canvas, Mixed
   Media & Textured, Works on Paper, Natural Pigment & Regional Heritage),
   substrate / panel format / framing state metadata, 4 movement tags, derived
-  scale (Intimate/Statement/Monumental) and valuation bands (₹1L–3L / ₹3L–8L /
-  ₹8L–15L+). Catalog has exactly 5 filter controls: Medium · Format · Valuation
+  scale (Intimate/Statement/Monumental) and valuation bands (₹0 – ₹99,000 /
+  ₹1,00,000 – ₹4,99,999 / Over ₹5,00,000). Catalog has exactly 5 filter controls: Medium · Format · Valuation
   Band · Scale · Availability (Live in Drop 01 / Collector Resale / B2B Staged).
   The exclusion list from the original brief has been removed.
 - **Nav**: Drop 01 (live catalog) + placeholder pages for Secondary Exchange,

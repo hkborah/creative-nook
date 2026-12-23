@@ -91,7 +91,7 @@ export const artworks = sqliteTable(
     widthIn: integer('width_in').notNull(),
     heightIn: integer('height_in').notNull(),
     scaleBand: text('scale_band').notNull(), // intimate | statement | monumental
-    valuationBand: text('valuation_band'), // 1-3l | 3-8l | 8-15l
+    valuationBand: text('valuation_band'), // 0-99k | 1l-5l | 5l-plus
     colorPalette: text('color_palette'), // JSON array of strings
     orientation: text('orientation'), // portrait | landscape | square
     weightKg: integer('weight_kg').notNull().default(5), // Shiprocket estimate

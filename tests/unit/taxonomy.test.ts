@@ -15,12 +15,14 @@ describe('taxonomy helpers', () => {
     expect(scaleBandForLongestSide(48)).toBe('monumental');
   });
 
-  it('derives valuation bands from pre-GST price in paise', () => {
-    expect(valuationBandForPrice(50_00_000)).toBeNull(); // ₹50,000 — below ₹1L
-    expect(valuationBandForPrice(1_00_00_000)).toBe('1-3l'); // ₹1L
-    expect(valuationBandForPrice(3_00_00_000)).toBe('3-8l'); // ₹3L
-    expect(valuationBandForPrice(8_00_00_000)).toBe('8-15l'); // ₹8L
-    expect(valuationBandForPrice(13_99_860)).toBeNull();
+  it('derives the new valuation bands from pre-GST price in paise', () => {
+    expect(valuationBandForPrice(0)).toBe('0-99k');
+    expect(valuationBandForPrice(50_00_000)).toBe('0-99k'); // ₹50,000
+    expect(valuationBandForPrice(9_900_000)).toBe('0-99k'); // ₹99,000
+    expect(valuationBandForPrice(10_000_000)).toBe('1l-5l'); // ₹1,00,000
+    expect(valuationBandForPrice(49_999_900)).toBe('1l-5l'); // ₹4,99,999
+    expect(valuationBandForPrice(50_000_000)).toBe('5l-plus'); // ₹5,00,000
+    expect(valuationBandForPrice(500_000_000)).toBe('5l-plus'); // ₹50,00,000
   });
 
   it('resolves medium tiers by id', () => {
