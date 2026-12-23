@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { DB } from '../../db/client';
 import { sellers, users } from '../../db/schema';
 import { sellerColumns } from '../columns';
@@ -36,6 +36,18 @@ export async function upsertSellerAndPromoteUser(
   ]);
   const inserted = results[1] as SellerRow[];
   return inserted[0] ?? null;
+}
+
+/** Persist a public artist id only when the seller does not have one yet (race-safe). */
+export async function setSellerArtistPublicIdIfMissing(
+  db: DB,
+  userId: string,
+  publicId: string,
+): Promise<void> {
+  await db
+    .update(sellers)
+    .set({ artistPublicId: publicId })
+    .where(and(eq(sellers.userId, userId), isNull(sellers.artistPublicId)));
 }
 
 /** Set a seller's KYC status (admin decision). */

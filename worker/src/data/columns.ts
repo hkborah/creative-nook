@@ -4,6 +4,7 @@
  */
 import {
   artworks,
+  certificates,
   customRequests,
   invoices,
   orders,
@@ -55,6 +56,7 @@ export const sellerColumns = {
   ifsc: sellers.ifsc,
   bankName: sellers.bankName,
   sellerAgreementAccepted: sellers.sellerAgreementAccepted,
+  artistPublicId: sellers.artistPublicId,
   createdAt: sellers.createdAt,
   updatedAt: sellers.updatedAt,
 };
@@ -188,6 +190,17 @@ export const customRequestColumns = {
   description: customRequests.description,
   image: customRequests.image,
   submittedAt: customRequests.submittedAt,
+};
+
+export const certificateColumns = {
+  id: certificates.id,
+  artworkId: certificates.artworkId,
+  certificateRef: certificates.certificateRef,
+  artistRef: certificates.artistRef,
+  orderId: certificates.orderId,
+  issuedAt: certificates.issuedAt,
+  snapshotJson: certificates.snapshotJson,
+  createdBy: certificates.createdBy,
 };
 
 export const reviewColumns = {

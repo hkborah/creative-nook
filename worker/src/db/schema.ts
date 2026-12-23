@@ -65,6 +65,8 @@ export const sellers = sqliteTable('sellers', {
   ifsc: text('ifsc'),
   bankName: text('bank_name'),
   sellerAgreementAccepted: integer('seller_agreement_accepted', { mode: 'boolean' }).default(false),
+  // Public-facing artist identifier printed on Certificates of Authenticity (never PAN/GSTIN/KYC).
+  artistPublicId: text('artist_public_id').unique(),
   createdAt: text('created_at')
     .notNull()
     .default(sql`(datetime('now'))`),
@@ -302,6 +304,29 @@ export const sequences = sqliteTable('sequences', {
   name: text('name').primaryKey(),
   value: integer('value').notNull().default(0),
 });
+
+/**
+ * Artist-issued Certificate of Authenticity — at most one per artwork. The
+ * snapshot freezes all printed fields (including artwork/artist details at
+ * issue time) so the same PDF can be re-downloaded by the artist later.
+ */
+export const certificates = sqliteTable(
+  'certificates',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    artworkId: integer('artwork_id')
+      .notNull()
+      .unique()
+      .references(() => artworks.id),
+    certificateRef: text('certificate_ref').notNull().unique(),
+    artistRef: text('artist_ref'),
+    orderId: integer('order_id').references(() => orders.id),
+    issuedAt: text('issued_at').notNull(),
+    snapshotJson: text('snapshot_json').notNull(),
+    createdBy: text('created_by').notNull(),
+  },
+  (t) => [index('certificates_artwork_idx').on(t.artworkId)],
+);
 
 /** Idempotency replay cache for state-changing API calls (e.g. order creation). */
 export const idempotencyKeys = sqliteTable(

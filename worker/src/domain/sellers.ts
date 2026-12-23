@@ -4,6 +4,15 @@ import * as ordersRepo from '../data/repositories/orders-repository';
 import * as reviewsRepo from '../data/repositories/reviews-repository';
 import { ValidationError } from '../core/errors';
 
+/** Generate a public-facing artist identifier (CN-ART-XXXXXXXXXX) for the CoA. */
+export function generateArtistPublicId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+  return `CN-ART-${hex}`;
+}
+
 export interface SellerOnboardInput {
   storeName: string;
   bio?: string;
@@ -74,6 +83,7 @@ export async function onboardSeller(
     ifsc: input.ifsc ?? null,
     bankName: input.bankName ?? null,
     sellerAgreementAccepted: input.sellerAgreementAccepted ?? false,
+    artistPublicId: generateArtistPublicId(),
     kycStatus: 'pending' as const,
     updatedAt,
   };

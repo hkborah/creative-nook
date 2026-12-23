@@ -42,6 +42,20 @@ export async function findOrderByAwb(db: DB, awb: string): Promise<OrderRow | nu
   return row ?? null;
 }
 
+/** Latest paid order for an artwork (source of the CoA sale reference/date). */
+export async function findPaidOrderByArtworkId(
+  db: DB,
+  artworkId: number,
+): Promise<OrderRow | null> {
+  const [row] = await db
+    .select(orderColumns)
+    .from(orders)
+    .where(and(eq(orders.artworkId, artworkId), eq(orders.paymentStatus, 'paid')))
+    .orderBy(desc(orders.createdAt))
+    .limit(1);
+  return row ?? null;
+}
+
 /** Orders where the user is either buyer or seller, newest first. */
 export async function listOrdersForUser(db: DB, userId: string): Promise<OrderRow[]> {
   return db

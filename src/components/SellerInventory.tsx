@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Upload, Calculator } from 'lucide-react';
 import { api, uploadImage } from '../lib/api';
+import CertificateOfAuthenticityModal from './CertificateOfAuthenticityModal';
 import { formatPaise } from '../../shared/pricing';
 import {
   AVAILABILITY_OPTIONS,
@@ -84,6 +85,7 @@ export default function SellerInventory({ getToken, artworks, onChanged }: Selle
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [coaArtwork, setCoaArtwork] = useState<Artwork | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const versoRef = useRef<HTMLInputElement>(null);
 
@@ -697,6 +699,15 @@ export default function SellerInventory({ getToken, artworks, onChanged }: Selle
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
+                  {art.status === 'sold' && (
+                    <button
+                      onClick={() => setCoaArtwork(art)}
+                      className="border border-theme-border px-3 py-1.5 text-xs uppercase tracking-widest hover:border-theme-accent hover:text-theme-accent transition-colors"
+                      title="Certificate of Authenticity (PDF)"
+                    >
+                      Certificate
+                    </button>
+                  )}
                   <button
                     onClick={() => startEdit(art)}
                     className="border border-theme-border px-3 py-1.5 text-xs uppercase tracking-widest hover:border-theme-accent hover:text-theme-accent transition-colors"
@@ -715,6 +726,13 @@ export default function SellerInventory({ getToken, artworks, onChanged }: Selle
           </div>
         )}
       </div>
+
+      <CertificateOfAuthenticityModal
+        isOpen={coaArtwork !== null}
+        artwork={coaArtwork}
+        onClose={() => setCoaArtwork(null)}
+        getToken={getToken}
+      />
     </div>
   );
 }

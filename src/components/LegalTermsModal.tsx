@@ -198,7 +198,8 @@ export default function LegalTermsModal({ type, onClose }: LegalTermsModalProps)
           "Products" means artworks, crafts, sculptures, and other creative goods listed for sale on
           the Platform. "Buyer" means any customer purchasing Products through the Platform.
           "Commission" means the percentage of the sale price retained by the Platform. "Certificate
-          of Authenticity (COA)" means the document certifying the authenticity of a Product.
+          of Authenticity (COA)" means the document certifying the authenticity of a Product, issued
+          and signed by the artist.
         </p>
 
         <p className="font-bold mt-4">3. Seller Eligibility</p>
@@ -217,8 +218,9 @@ export default function LegalTermsModal({ type, onClose }: LegalTermsModalProps)
         <p>
           4.1 Product Information: You agree to provide accurate and complete information for each
           Product listed, including: Title and description; High-quality images; Price in INR;
-          Medium and dimensions; Year of creation; Certificate of Authenticity (must be provided to
-          Buyer); Shipping weight and dimensions.
+          Medium and dimensions; Year of creation; Shipping weight and dimensions. The Certificate
+          of Authenticity (COA) is issued by you as the artist; print it, sign it by hand and
+          include it with the Product when dispatching to the Buyer.
         </p>
         <p>
           4.2 Accuracy: You are solely responsible for the accuracy of all Product information.
@@ -295,8 +297,17 @@ export default function LegalTermsModal({ type, onClose }: LegalTermsModalProps)
         <p className="font-bold mt-4">10. Product Authenticity and Quality</p>
         <p>
           10.1 Authenticity: You warrant and guarantee that all Products listed are authentic,
-          original works created by you or legally acquired. You shall provide a Certificate of
-          Authenticity (COA) with each Product.
+          original works created by you or legally acquired. You shall generate, print, sign by hand
+          and include a Certificate of Authenticity (COA) with each Product at dispatch.
+        </p>
+        <p>
+          10.2 Role of the Platform: Creative Nook (Jnaanavis Consultancy Private Limited) acts only
+          as an e-commerce entity and sales intermediary. It does not acquire title to any Product,
+          is neither the legal owner nor the creator of artworks, and does not verify or guarantee
+          authenticity. The COA is the artist's own statement, issued and signed by the artist as
+          issuer and signatory; the artist is solely responsible for the COA and the authenticity
+          statement. Creative Nook provides listing and transaction data only as administrative
+          convenience.
         </p>
         <p>
           10.3 Counterfeits: Listing counterfeit or infringing Products is a material breach of this

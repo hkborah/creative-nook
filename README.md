@@ -136,6 +136,11 @@ scripts/           seed + pricing tests
 - **Nav**: Drop 01 (live catalog) + placeholder pages for Secondary Exchange,
   Optical Protocol, B2B Staging, Private Vault. **Order Custom Art** is the
   unchanged flow from the original site (persisted to D1 + localStorage).
+- **Certificate of Authenticity (CoA)**: each sold painting can have exactly one artist-issued CoA,
+  generated from the seller's studio inventory (Certificate button). It is a printable PDF built from
+  the artist/artwork/order record, with a Creative Nook reference and public artist ID. The artist
+  prints it, signs it by hand and includes it with the painting at dispatch. No PAN, GSTIN, bank or
+  KYC details appear on the certificate; Creative Nook appears only as sales intermediary.
 - **1-of-1 originals**: on payment capture the artwork flips to `sold` and
   leaves the catalog. Inventory is managed in My Studio; the admin panel has
   full SKU/status/availability control.
