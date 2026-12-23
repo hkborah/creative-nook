@@ -3,7 +3,7 @@ import type { PageView } from '../App';
 
 /**
  * Top nav — institutional structure:
- * Drop 01 | Secondary Exchange | Optical Protocol | B2B Staging | Private Vault
+ * Explore Artwork | Secondary Exchange | Optical Protocol | B2B Staging | Private Vault
  * plus the accent "Order Custom Art" action.
  */
 interface NavigationProps {
@@ -14,10 +14,10 @@ interface NavigationProps {
   isActiveCustomArt?: boolean;
 }
 
-// Initial offering: Drop 01 + Secondary Exchange only. Optical Protocol,
+// Initial offering: Explore Artwork + Secondary Exchange only. Optical Protocol,
 // B2B Staging and Private Vault are hidden until those wings launch.
 const NAV_ITEMS: { page: PageView; label: string }[] = [
-  { page: 'gallery', label: 'Drop 01' },
+  { page: 'gallery', label: 'Explore Artwork' },
   { page: 'secondary_exchange', label: 'Secondary Exchange' },
 ];
 

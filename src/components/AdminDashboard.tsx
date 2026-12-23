@@ -317,7 +317,7 @@ export default function AdminDashboard({ getToken, onClose }: AdminDashboardProp
                     onChange={(e) => setArtwork(a.id, { availability: e.target.value })}
                     className="bg-transparent border border-theme-border p-2 text-xs"
                   >
-                    <option value="drop_01">Live in Drop 01</option>
+                    <option value="drop_01">Live in Explore Artwork</option>
                     <option value="collector_resale">Collector Resale</option>
                     <option value="b2b_staged">B2B Staged</option>
                   </select>

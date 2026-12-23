@@ -3,10 +3,10 @@ import React from 'react';
 import { X, Sun, Moon, LogOut, User, LayoutDashboard, Crown, Palette } from 'lucide-react';
 import type { PageView } from '../App';
 
-// Initial offering: Drop 01 + Secondary Exchange only. Optical Protocol,
+// Initial offering: Explore Artwork + Secondary Exchange only. Optical Protocol,
 // B2B Staging and Private Vault are hidden until those wings launch.
 const NAV_ITEMS: { page: PageView; label: string }[] = [
-  { page: 'gallery', label: 'Drop 01' },
+  { page: 'gallery', label: 'Explore Artwork' },
   { page: 'secondary_exchange', label: 'Secondary Exchange' },
 ];
 

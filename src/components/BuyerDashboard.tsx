@@ -151,7 +151,7 @@ export default function BuyerDashboard({
         ) : filtered.length === 0 ? (
           <div className="text-center py-24">
             <p className="font-display text-2xl mb-2">Your collection is empty</p>
-            <p className="text-sm opacity-70">Explore Drop 01 to acquire your first original.</p>
+            <p className="text-sm opacity-70">Explore Artwork to acquire your first original.</p>
           </div>
         ) : (
           filtered.map((o) => {

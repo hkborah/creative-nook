@@ -128,7 +128,7 @@ export const SCALE_BANDS: ScaleBand[] = [
 ];
 
 export const AVAILABILITY_OPTIONS: Option[] = [
-  { id: 'drop_01', label: 'Live in Drop 01' },
+  { id: 'drop_01', label: 'Live in Explore Artwork' },
   { id: 'collector_resale', label: 'Collector Resale' },
   { id: 'b2b_staged', label: 'B2B Staged' },
 ];

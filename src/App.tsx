@@ -567,7 +567,7 @@ export default function App() {
             <section id="catalog" className="max-w-7xl mx-auto px-6 py-24">
               <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
                 <div>
-                  <h2 className="font-display text-4xl md:text-5xl mb-4">{'Drop 01'}</h2>
+                  <h2 className="font-display text-4xl md:text-5xl mb-4">{'Explore Artwork'}</h2>
 
                   <div className="mb-4">
                     <input

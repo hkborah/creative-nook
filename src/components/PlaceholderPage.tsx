@@ -48,7 +48,7 @@ export default function PlaceholderPage({
           className="inline-flex items-center gap-2 bg-theme-text text-theme-bg px-8 py-4 text-xs uppercase tracking-widest font-bold hover:opacity-80 transition-opacity"
         >
           <ArrowLeft size={14} />
-          Back to Drop 01
+          Back to Explore Artwork
         </button>
       </div>
     </div>
