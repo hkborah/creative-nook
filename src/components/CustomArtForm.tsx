@@ -3,6 +3,19 @@ import React, { useState, useEffect } from 'react';
 import { Check } from 'lucide-react';
 import { compressImage } from '../lib/imageUtils';
 import { api } from '../lib/api';
+import { MEDIUM_TIERS, VALUATION_BANDS, type Option } from '../../shared/taxonomy';
+
+// Commission categories mirror the catalog taxonomy (art mediums only).
+const CATEGORY_OPTIONS: Option[] = [
+  { id: 'any', label: 'Any medium' },
+  ...MEDIUM_TIERS.map((tier) => ({ id: tier.id, label: tier.label })),
+];
+
+// Budget ranges mirror the catalog valuation bands (pre-GST price bands).
+const BUDGET_OPTIONS: Option[] = [
+  ...VALUATION_BANDS.map((band) => ({ id: band.id, label: band.label })),
+  { id: 'flexible', label: 'Flexible' },
+];
 
 interface CustomArtFormProps {
   user: { id: string; email: string; name: string } | null;
@@ -16,8 +29,8 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
     name: user?.name || user?.email?.split('@')[0] || '',
     email: user?.email || '',
     phone: '',
-    category: 'Any',
-    budget: 'Flexible',
+    category: CATEGORY_OPTIONS[0].id,
+    budget: 'flexible',
     description: '',
     image: null as File | null,
   });
@@ -175,11 +188,11 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
               className="w-full bg-theme-bg border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
             >
-              <option value="Any">Any</option>
-              <option value="Painting">Painting</option>
-              <option value="Sculpture">Sculpture</option>
-              <option value="Craft">Craft</option>
-              <option value="Digital Art">Digital Art</option>
+              {CATEGORY_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </div>
           <div>
@@ -191,12 +204,11 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
               onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
               className="w-full bg-theme-bg border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
             >
-              <option value="Flexible">Flexible</option>
-              <option value="Under ₹10,000">Under ₹10,000</option>
-              <option value="₹10,000 - ₹25,000">₹10,000 - ₹25,000</option>
-              <option value="₹25,000 - ₹50,000">₹25,000 - ₹50,000</option>
-              <option value="₹50,000 - ₹1,00,000">₹50,000 - ₹1,00,000</option>
-              <option value="₹1,00,000+">₹1,00,000+</option>
+              {BUDGET_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>

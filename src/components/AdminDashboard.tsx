@@ -3,6 +3,7 @@ import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useCallback, useEffect, useState } from 'react';
 import { X, Crown } from 'lucide-react';
 import { api } from '../lib/api';
+import { MEDIUM_TIERS, VALUATION_BANDS } from '../../shared/taxonomy';
 import { formatPaise } from '../../shared/pricing';
 import type { Artwork, Order, Payout, Review, SellerProfile } from '../lib/types';
 
@@ -462,7 +463,9 @@ export default function AdminDashboard({ getToken, onClose }: AdminDashboardProp
                   {r.name} · {r.email} · {r.phone}
                 </p>
                 <p className="text-xs opacity-70 mb-2">
-                  {r.category} · Budget: {r.budget}
+                  {MEDIUM_TIERS.find((t) => t.id === r.category)?.label ?? r.category} · Budget:{' '}
+                  {VALUATION_BANDS.find((b) => b.id === r.budget)?.label ??
+                    (r.budget === 'flexible' ? 'Flexible' : r.budget)}
                 </p>
                 <p className="text-sm opacity-90">{r.description}</p>
               </div>
