@@ -26,10 +26,14 @@ export async function getAdminSettings(db: DB, env: Env) {
 
 /** Persist pricing settings supplied by an admin. */
 export async function updateAdminSettings(db: DB, input: SettingsInput): Promise<{ ok: true }> {
-  if (input.commissionBps !== undefined) await writeSetting(db, 'commissionBps', String(input.commissionBps));
-  if (input.gstRateBps !== undefined) await writeSetting(db, 'gstRateBps', String(input.gstRateBps));
-  if (input.tdsRateBps !== undefined) await writeSetting(db, 'tdsRateBps', String(input.tdsRateBps));
-  if (input.tcsRateBps !== undefined) await writeSetting(db, 'tcsRateBps', String(input.tcsRateBps));
+  if (input.commissionBps !== undefined)
+    await writeSetting(db, 'commissionBps', String(input.commissionBps));
+  if (input.gstRateBps !== undefined)
+    await writeSetting(db, 'gstRateBps', String(input.gstRateBps));
+  if (input.tdsRateBps !== undefined)
+    await writeSetting(db, 'tdsRateBps', String(input.tdsRateBps));
+  if (input.tcsRateBps !== undefined)
+    await writeSetting(db, 'tcsRateBps', String(input.tcsRateBps));
   if (input.roundTo100Enabled !== undefined) {
     await writeSetting(db, 'roundTo100Enabled', String(input.roundTo100Enabled));
   }

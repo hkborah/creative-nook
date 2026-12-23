@@ -30,7 +30,13 @@ export const MEDIUM_TIERS: MediumTier[] = [
     id: 'mixed_media',
     label: 'Mixed Media & Textured Works',
     positioning: 'High-Alpha Emerging Tier',
-    subvariants: ['Mineral Pigments', 'Gold / Silver Leaf', 'Sealed Charcoal', 'Sand & Textile Fibers', 'Regional Organic Materials'],
+    subvariants: [
+      'Mineral Pigments',
+      'Gold / Silver Leaf',
+      'Sealed Charcoal',
+      'Sand & Textile Fibers',
+      'Regional Organic Materials',
+    ],
   },
   {
     id: 'works_on_paper',
@@ -137,25 +143,32 @@ export const TOUCH_DRY_HOURS: Record<string, number> = {
   natural_pigment: 48,
 };
 
+/** Map the longest artwork side (inches) to Intimate/Statement/Monumental. */
 export function scaleBandForLongestSide(longestInches: number): string {
   if (longestInches < 24) return 'intimate';
   if (longestInches < 48) return 'statement';
   return 'monumental';
 }
 
+/** Map a pre-GST price (paise) to a valuation band id, or null when out of range. */
 export function valuationBandForPrice(preGstPricePaise: number): string | null {
   for (const band of VALUATION_BANDS) {
-    if (preGstPricePaise >= band.minPaise && (band.maxPaise === null || preGstPricePaise < band.maxPaise)) {
+    if (
+      preGstPricePaise >= band.minPaise &&
+      (band.maxPaise === null || preGstPricePaise < band.maxPaise)
+    ) {
       return band.id;
     }
   }
   return null;
 }
 
+/** Look up an option label by id, falling back to the id itself. */
 export function labelFor(id: string, list: Option[]): string {
   return list.find((o) => o.id === id)?.label ?? id;
 }
 
+/** Find a medium tier definition by id. */
 export function mediumTierFor(id: string): MediumTier | undefined {
   return MEDIUM_TIERS.find((t) => t.id === id);
 }

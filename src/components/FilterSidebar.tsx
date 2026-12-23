@@ -28,6 +28,7 @@ export const initialCatalogFilters: CatalogFilters = {
   availability: null,
 };
 
+/** Resolve a human-readable label for a catalog filter option id. */
 export function filterLabelFor(key: keyof CatalogFilters, id: string): string {
   if (key === 'medium') {
     if (id === 'all') return 'All Paintings';
@@ -46,7 +47,15 @@ interface FilterSidebarProps {
   className?: string;
 }
 
-const Accordion = ({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: React.ReactNode }) => {
+const Accordion = ({
+  title,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
@@ -63,6 +72,7 @@ const Accordion = ({ title, defaultOpen = false, children }: { title: string; de
   );
 };
 
+/** Catalog filter sidebar: medium, format, valuation band, scale and availability. */
 export default function FilterSidebar({ filters, setFilters, className = '' }: FilterSidebarProps) {
   const handleRadio = (key: keyof CatalogFilters, value: string | null) => {
     setFilters((prev) => ({ ...prev, [key]: prev[key] === value ? null : value }));
@@ -70,7 +80,10 @@ export default function FilterSidebar({ filters, setFilters, className = '' }: F
 
   const renderOptions = (key: keyof CatalogFilters, options: { id: string; label: string }[]) => {
     return options.map((opt) => (
-      <label key={opt.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-theme-accent transition-colors">
+      <label
+        key={opt.id}
+        className="flex items-center gap-2 text-sm cursor-pointer hover:text-theme-accent transition-colors"
+      >
         <input
           type="radio"
           checked={filters[key] === opt.id}

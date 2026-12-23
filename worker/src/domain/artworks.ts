@@ -82,12 +82,7 @@ export async function listSellerArtworks(db: DB, sellerId: string) {
 }
 
 /** Create an artwork — the server computes and stores ALL pricing. */
-export async function createArtwork(
-  db: DB,
-  env: Env,
-  sellerId: string,
-  input: ArtworkCreateInput,
-) {
+export async function createArtwork(db: DB, env: Env, sellerId: string, input: ArtworkCreateInput) {
   const settings = await readSettings(db, env);
   const pricing = computePricing(input.priceExpected, settings, input.roundEnabled ?? true);
 
@@ -166,9 +161,23 @@ export async function updateArtwork(
 
   const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() };
   const strFields: (keyof ArtworkCreateInput)[] = [
-    'title', 'description', 'mediumTier', 'mediumSubvariant', 'substrate', 'panelFormat',
-    'framingState', 'movementTag', 'orientation', 'imageUrl', 'versoScanUrl',
-    'creationYear', 'completionDate', 'editionDetails', 'signatureLocation', 'storageAdvice', 'hsnCode',
+    'title',
+    'description',
+    'mediumTier',
+    'mediumSubvariant',
+    'substrate',
+    'panelFormat',
+    'framingState',
+    'movementTag',
+    'orientation',
+    'imageUrl',
+    'versoScanUrl',
+    'creationYear',
+    'completionDate',
+    'editionDetails',
+    'signatureLocation',
+    'storageAdvice',
+    'hsnCode',
   ];
   for (const f of strFields) {
     if (input[f] !== undefined) patch[f] = input[f] ?? null;
@@ -244,7 +253,9 @@ export async function moderateReview(
   try {
     await reviewsRepo.updateReviewStatus(db, reviewId, status);
     const stars = await reviewsRepo.listApprovedStars(db, row.artwork.id);
-    const avg10 = stars.length ? Math.round((stars.reduce((s, n) => s + n, 0) / stars.length) * 10) : 0;
+    const avg10 = stars.length
+      ? Math.round((stars.reduce((s, n) => s + n, 0) / stars.length) * 10)
+      : 0;
     await artworksRepo.updateArtworkRating(db, row.artwork.id, avg10, stars.length);
   } catch (err) {
     logger.error('Review moderation failed', {

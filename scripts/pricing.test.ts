@@ -8,7 +8,9 @@ let failures = 0;
 function check(name: string, actual: unknown, expected: unknown) {
   const ok = actual === expected;
   if (!ok) failures++;
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  (${actual} ${ok ? '==' : '!= expected ' + expected})`);
+  console.log(
+    `${ok ? 'PASS' : 'FAIL'}  ${name}  (${actual} ${ok ? '==' : '!= expected ' + expected})`,
+  );
 }
 
 const s = DEFAULT_SETTINGS;

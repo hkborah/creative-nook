@@ -28,30 +28,37 @@ export async function getAdminStats(db: DB) {
   };
 }
 
+/** All orders for the admin dashboard. */
 export async function listAdminOrders(db: DB) {
   return { orders: await ordersRepo.listAllOrders(db) };
 }
 
+/** Sellers with joined user email/name for KYC review. */
 export async function listAdminSellers(db: DB) {
   return { sellers: await sellersRepo.listSellersWithUsers(db) };
 }
 
+/** All non-deleted artworks for admin inventory control. */
 export async function listAdminArtworks(db: DB) {
   return { artworks: await artworksRepo.listAllArtworks(db) };
 }
 
+/** All payouts for the admin finance ledger. */
 export async function listAdminPayouts(db: DB) {
   return { payouts: await ordersRepo.listAllPayouts(db) };
 }
 
+/** All reviews with artwork titles for moderation. */
 export async function listAdminReviews(db: DB) {
   return { reviews: await reviewsRepo.listAllReviewsWithArtwork(db) };
 }
 
+/** All custom art requests for admin review. */
 export async function listAdminCustomRequests(db: DB) {
   return { requests: await customRequestsRepo.listAllCustomRequests(db) };
 }
 
+/** All GST invoices for admin records. */
 export async function listAdminInvoices(db: DB) {
   return { invoices: await ordersRepo.listAllInvoices(db) };
 }

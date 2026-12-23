@@ -43,6 +43,7 @@ export interface PricingBreakdown {
   customerTotal: number; // paise — amount actually charged via Razorpay
 }
 
+/** Compute seller-facing pricing from expected earnings (40% commission, GST, optional ₹100 round-up). */
 export function computePricing(
   expectedEarningsPaise: number,
   settings: PricingSettings,
@@ -79,6 +80,7 @@ export interface PayoutBreakdown {
   netPayout: number; // paise — E - TDS
 }
 
+/** Compute the seller payout breakdown (gross, commission, TDS, TCS, net). */
 export function computePayout(
   expectedEarningsPaise: number,
   preGstPricePaise: number,
@@ -109,6 +111,7 @@ export function formatPaise(paise: number): string {
   }).format(rupees);
 }
 
+/** Convert integer paise to rupees. */
 export function paiseToRupees(paise: number): number {
   return paise / 100;
 }

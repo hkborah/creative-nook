@@ -19,6 +19,7 @@ declare module 'hono' {
   }
 }
 
+/** Verify the Clerk session token and populate clerkId/email/name/isAdmin/isSuperAdmin. */
 export async function requireAuth(c: Context<{ Bindings: Env }>, next: Next) {
   const header = c.req.header('Authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
@@ -53,7 +54,8 @@ export async function requireAuth(c: Context<{ Bindings: Env }>, next: Next) {
         last_name?: string | null;
       };
       const primary =
-        u.email_addresses?.find((e) => e.id === u.primary_email_address_id) ?? u.email_addresses?.[0];
+        u.email_addresses?.find((e) => e.id === u.primary_email_address_id) ??
+        u.email_addresses?.[0];
       email = primary?.email_address ?? '';
       firstName = u.first_name ?? firstName;
       lastName = u.last_name ?? lastName;
@@ -77,6 +79,7 @@ export async function requireAuth(c: Context<{ Bindings: Env }>, next: Next) {
   await next();
 }
 
+/** Allow only admin callers (throws ForbiddenError otherwise). */
 export async function requireAdmin(c: Context<{ Bindings: Env }>, next: Next) {
   if (!c.get('isAdmin')) {
     throw new ForbiddenError('Admin access required');

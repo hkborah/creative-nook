@@ -10,6 +10,7 @@ interface CustomArtFormProps {
   onBackToGallery: () => void;
 }
 
+/** Custom art commission request form (persists to D1 via /api/custom-requests). */
 export default function CustomArtForm({ user, getToken, onBackToGallery }: CustomArtFormProps) {
   const [formData, setFormData] = useState({
     name: user?.name || user?.email?.split('@')[0] || '',
@@ -18,9 +19,9 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
     category: 'Any',
     budget: 'Flexible',
     description: '',
-    image: null as File | null
+    image: null as File | null,
   });
-  
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successId, setSuccessId] = useState<string | null>(null);
 
@@ -35,15 +36,15 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.description.length < 20) {
-      alert("Please provide a more detailed description (minimum 20 characters).");
+      alert('Please provide a more detailed description (minimum 20 characters).');
       return;
     }
-    
+
     setIsSubmitting(true);
-    
+
     try {
       const requestNum = `CN-${Date.now()}`;
-      
+
       let imageBase64 = null;
       if (formData.image) {
         try {
@@ -58,13 +59,13 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
         ...formData,
         image: imageBase64,
         userId: user?.id,
-        submittedAt: new Date().toISOString()
+        submittedAt: new Date().toISOString(),
       };
-      
+
       // Save to local storage as requested
       const existing = JSON.parse(localStorage.getItem('customRequests') || '[]');
       localStorage.setItem('customRequests', JSON.stringify([...existing, requestData]));
-      
+
       // Also save to the database (D1 via the Cloudflare Worker)
       try {
         const token = await getToken();
@@ -72,12 +73,11 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
       } catch (dbErr) {
         logger.warn('Database save failed; saved locally', dbErr);
       }
-      
+
       setSuccessId(requestNum);
-      
     } catch (err) {
       logger.error('Custom art request failed', err);
-      alert("Failed to submit request.");
+      alert('Failed to submit request.');
     } finally {
       setIsSubmitting(false);
     }
@@ -92,11 +92,12 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
           </div>
           <h2 className="font-display text-3xl mb-4">Request Received!</h2>
           <p className="text-sm opacity-80 mb-6 leading-relaxed">
-            Your request has been recorded with Request Number <strong className="text-theme-accent">[{successId}]</strong>. 
-            Our curator will review your vision and connect you with the perfect artist within 48 hours. 
-            We will contact you via email or phone shortly.
+            Your request has been recorded with Request Number{' '}
+            <strong className="text-theme-accent">[{successId}]</strong>. Our curator will review
+            your vision and connect you with the perfect artist within 48 hours. We will contact you
+            via email or phone shortly.
           </p>
-          <button 
+          <button
             onClick={onBackToGallery}
             className="w-full bg-theme-text text-theme-bg px-6 py-3 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity"
           >
@@ -115,50 +116,63 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
           Tell us your vision, and one of our curated artists will bring it to life.
         </p>
       </div>
-      
-      <form onSubmit={handleSubmit} className="bg-theme-card border border-theme-border p-8 shadow-sm space-y-6">
+
+      <form
+        onSubmit={handleSubmit}
+        className="bg-theme-card border border-theme-border p-8 shadow-sm space-y-6"
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">Full Name *</label>
-            <input 
-              required 
+            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
+              Full Name *
+            </label>
+            <input
+              required
               value={formData.name}
-              onChange={e => setFormData({...formData, name: e.target.value})}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
             />
           </div>
           <div>
-            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">Email Address *</label>
-            <input 
-              required 
+            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
+              Email Address *
+            </label>
+            <input
+              required
               type="email"
               value={formData.email}
-              onChange={e => setFormData({...formData, email: e.target.value})}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
             />
           </div>
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
-            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">Phone Number *</label>
+            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
+              Phone Number *
+            </label>
             <div className="flex">
-              <span className="bg-theme-border px-3 py-3 text-sm flex items-center border border-r-0 border-theme-border">+91</span>
-              <input 
-                required 
+              <span className="bg-theme-border px-3 py-3 text-sm flex items-center border border-r-0 border-theme-border">
+                +91
+              </span>
+              <input
+                required
                 type="tel"
                 placeholder="10-digit number"
                 value={formData.phone}
-                onChange={e => setFormData({...formData, phone: e.target.value})}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">Art Category</label>
-            <select 
+            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
+              Art Category
+            </label>
+            <select
               value={formData.category}
-              onChange={e => setFormData({...formData, category: e.target.value})}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
               className="w-full bg-theme-bg border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
             >
               <option value="Any">Any</option>
@@ -169,10 +183,12 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
             </select>
           </div>
           <div>
-            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">Budget Range</label>
-            <select 
+            <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
+              Budget Range
+            </label>
+            <select
               value={formData.budget}
-              onChange={e => setFormData({...formData, budget: e.target.value})}
+              onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
               className="w-full bg-theme-bg border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
             >
               <option value="Flexible">Flexible</option>
@@ -186,24 +202,30 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
         </div>
 
         <div>
-          <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">Description / Requirements *</label>
-          <textarea 
-            required 
+          <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
+            Description / Requirements *
+          </label>
+          <textarea
+            required
             minLength={20}
             rows={5}
             placeholder="Describe your vision. What colors, size, theme, or mood are you looking for? The more details, the better."
             value={formData.description}
-            onChange={e => setFormData({...formData, description: e.target.value})}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors resize-none"
           />
         </div>
-        
+
         <div>
-          <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">Reference Image (Optional)</label>
-          <input 
-            type="file" 
+          <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
+            Reference Image (Optional)
+          </label>
+          <input
+            type="file"
             accept="image/png, image/jpeg, image/webp"
-            onChange={e => setFormData({...formData, image: e.target.files ? e.target.files[0] : null})}
+            onChange={(e) =>
+              setFormData({ ...formData, image: e.target.files ? e.target.files[0] : null })
+            }
             className="w-full bg-transparent border border-theme-border p-2 text-sm file:mr-4 file:py-2 file:px-4 file:rounded-sm file:border-0 file:text-xs file:font-semibold file:bg-theme-text file:text-theme-bg hover:file:opacity-90"
           />
           {formData.image && (
@@ -212,9 +234,9 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
             </p>
           )}
         </div>
-        
-        <button 
-          type="submit" 
+
+        <button
+          type="submit"
           disabled={isSubmitting}
           className="w-full bg-theme-accent text-white py-4 text-sm font-bold uppercase tracking-widest hover:opacity-90 transition-opacity disabled:opacity-50"
         >

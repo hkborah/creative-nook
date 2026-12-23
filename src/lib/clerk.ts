@@ -14,6 +14,7 @@ interface AuthStub {
   signOut: () => Promise<void>;
 }
 
+/** Auth hook that degrades to a signed-out stub when Clerk is not configured. */
 export function useAuthSafe() {
   if (!CLERK_ENABLED) {
     return {
@@ -33,6 +34,7 @@ export function useAuthSafe() {
   };
 }
 
+/** User hook that returns a null user when Clerk is not configured. */
 export function useUserSafe() {
   if (!CLERK_ENABLED) {
     return { user: null };

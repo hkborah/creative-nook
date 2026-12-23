@@ -52,11 +52,17 @@ npm run dev            # http://localhost:5173
 Without `VITE_CLERK_PUBLISHABLE_KEY` the site renders in a view-only mode
 (auth shows a "not configured" notice) — useful for visual/parity work.
 
-Pricing tests:
+Tests and checks:
 
 ```bash
-npx tsx scripts/pricing.test.ts
+npm test              # Vitest: unit tests + Miniflare API integration tests
+npm run typecheck     # strict frontend + Worker TypeScript
+npm run lint          # oxlint
+npm run format:check  # Prettier
+npm run build
 ```
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the branching model, Conventional Commits and PR checklist.
 
 ## Environment variables
 

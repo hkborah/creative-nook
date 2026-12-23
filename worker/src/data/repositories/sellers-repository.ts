@@ -8,7 +8,11 @@ export type SellerInsert = typeof sellers.$inferInsert;
 
 /** Find a seller profile by Clerk user id. */
 export async function findSellerByUserId(db: DB, userId: string): Promise<SellerRow | null> {
-  const [row] = await db.select(sellerColumns).from(sellers).where(eq(sellers.userId, userId)).limit(1);
+  const [row] = await db
+    .select(sellerColumns)
+    .from(sellers)
+    .where(eq(sellers.userId, userId))
+    .limit(1);
   return row ?? null;
 }
 
@@ -64,6 +68,9 @@ export async function listSellersWithUsers(
 
 /** Map of seller userId → store name (for attaching to artwork/order rows). */
 export async function getSellerNames(db: DB): Promise<Map<string, string>> {
-  const rows = await db.select({ userId: sellers.userId, storeName: sellers.storeName }).from(sellers).all();
+  const rows = await db
+    .select({ userId: sellers.userId, storeName: sellers.storeName })
+    .from(sellers)
+    .all();
   return new Map(rows.map((s) => [s.userId, s.storeName]));
 }

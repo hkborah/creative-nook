@@ -41,5 +41,8 @@ export async function upsertUserProfile(
 export async function listUserBasics(
   db: DB,
 ): Promise<Array<{ clerkId: string; email: string; name: string | null }>> {
-  return db.select({ clerkId: users.clerkId, email: users.email, name: users.name }).from(users).all();
+  return db
+    .select({ clerkId: users.clerkId, email: users.email, name: users.name })
+    .from(users)
+    .all();
 }

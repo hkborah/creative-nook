@@ -22,7 +22,14 @@ const NAV_ITEMS: { page: PageView; label: string }[] = [
   { page: 'private_vault', label: 'Private Vault' },
 ];
 
-export default function Navigation({ onResetAll, onSelectPage, currentView, onSelectCustomArt, isActiveCustomArt = false }: NavigationProps) {
+/** Desktop navigation links for drops and placeholder collections. */
+export default function Navigation({
+  onResetAll,
+  onSelectPage,
+  currentView,
+  onSelectCustomArt,
+  isActiveCustomArt = false,
+}: NavigationProps) {
   return (
     <nav className="hidden md:flex gap-8 text-sm font-medium uppercase tracking-widest relative">
       {NAV_ITEMS.map((item) => {

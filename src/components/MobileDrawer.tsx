@@ -34,11 +34,28 @@ interface MobileDrawerProps {
   onProfileClick?: () => void;
 }
 
+/** Mobile navigation drawer with profile, theme and role actions. */
 export default function MobileDrawer({
-  isOpen, onClose, isLoggedIn, userRole, userEmail, userName, theme, toggleTheme,
-  currentView, isActiveCustomArt, onResetAll, onSelectPage,
-  onSelectCustomArt, onLogout, onLoginClick, onAdminClick, onStudioClick,
-  onCollectionClick, onSellClick, onProfileClick
+  isOpen,
+  onClose,
+  isLoggedIn,
+  userRole,
+  userEmail,
+  userName,
+  theme,
+  toggleTheme,
+  currentView,
+  isActiveCustomArt,
+  onResetAll,
+  onSelectPage,
+  onSelectCustomArt,
+  onLogout,
+  onLoginClick,
+  onAdminClick,
+  onStudioClick,
+  onCollectionClick,
+  onSellClick,
+  onProfileClick,
 }: MobileDrawerProps) {
   const dialogRef = useModalA11y<HTMLDivElement>(isOpen, onClose);
   return (
@@ -63,7 +80,10 @@ export default function MobileDrawer({
         <div className="p-6 border-b border-theme-border bg-theme-bg/50">
           <div className="flex items-center justify-between mb-6">
             <span className="font-display font-semibold text-xl">Menu</span>
-            <button onClick={onClose} className="p-2 -mr-2 text-theme-text/70 hover:text-theme-text focus:outline-none">
+            <button
+              onClick={onClose}
+              className="p-2 -mr-2 text-theme-text/70 hover:text-theme-text focus:outline-none"
+            >
               <X size={24} />
             </button>
           </div>
@@ -75,34 +95,70 @@ export default function MobileDrawer({
 
               <div className="flex flex-wrap gap-2">
                 {onProfileClick && (
-                  <button onClick={() => { onProfileClick(); onClose(); }} className="flex items-center gap-1.5 bg-theme-accent text-white px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest">
+                  <button
+                    onClick={() => {
+                      onProfileClick();
+                      onClose();
+                    }}
+                    className="flex items-center gap-1.5 bg-theme-accent text-white px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest"
+                  >
                     <User size={14} /> Profile
                   </button>
                 )}
                 {userRole === 'admin' && (
-                  <button onClick={() => { onAdminClick(); onClose(); }} className="flex items-center gap-1.5 bg-theme-text text-theme-bg px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest">
+                  <button
+                    onClick={() => {
+                      onAdminClick();
+                      onClose();
+                    }}
+                    className="flex items-center gap-1.5 bg-theme-text text-theme-bg px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest"
+                  >
                     <Crown size={14} /> Admin
                   </button>
                 )}
                 {userRole === 'buyer' && (
                   <>
-                    <button onClick={() => { onCollectionClick(); onClose(); }} className="flex items-center gap-1.5 border border-theme-border px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest">
+                    <button
+                      onClick={() => {
+                        onCollectionClick();
+                        onClose();
+                      }}
+                      className="flex items-center gap-1.5 border border-theme-border px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest"
+                    >
                       <LayoutDashboard size={14} /> My Collection
                     </button>
-                    <button onClick={() => { onSellClick(); onClose(); }} className="flex items-center gap-1.5 border border-theme-border px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest">
+                    <button
+                      onClick={() => {
+                        onSellClick();
+                        onClose();
+                      }}
+                      className="flex items-center gap-1.5 border border-theme-border px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest"
+                    >
                       <Palette size={14} /> Sell With Us
                     </button>
                   </>
                 )}
                 {userRole === 'seller' && (
-                  <button onClick={() => { onStudioClick(); onClose(); }} className="flex items-center gap-1.5 border border-theme-border px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest">
+                  <button
+                    onClick={() => {
+                      onStudioClick();
+                      onClose();
+                    }}
+                    className="flex items-center gap-1.5 border border-theme-border px-3 py-1.5 rounded-sm text-xs font-bold uppercase tracking-widest"
+                  >
                     <Palette size={14} /> My Studio
                   </button>
                 )}
               </div>
             </div>
           ) : (
-            <button onClick={() => { onLoginClick(); onClose(); }} className="flex items-center gap-2 bg-theme-text text-theme-bg px-4 py-2 rounded-sm text-sm font-bold uppercase tracking-widest">
+            <button
+              onClick={() => {
+                onLoginClick();
+                onClose();
+              }}
+              className="flex items-center gap-2 bg-theme-text text-theme-bg px-4 py-2 rounded-sm text-sm font-bold uppercase tracking-widest"
+            >
               <User size={16} /> Sign In
             </button>
           )}
@@ -125,7 +181,10 @@ export default function MobileDrawer({
           ))}
 
           <button
-            onClick={() => { onSelectCustomArt(); onClose(); }}
+            onClick={() => {
+              onSelectCustomArt();
+              onClose();
+            }}
             className={`block text-left text-lg uppercase tracking-widest w-full pt-6 border-t border-theme-border ${isActiveCustomArt ? 'text-theme-accent font-bold' : 'text-theme-text/80'}`}
           >
             Order Custom Art
@@ -134,12 +193,29 @@ export default function MobileDrawer({
 
         {/* Footer Actions */}
         <div className="p-6 border-t border-theme-border bg-theme-bg/50 flex items-center justify-between">
-          <button onClick={toggleTheme} className="flex items-center gap-2 text-sm uppercase tracking-widest opacity-70 hover:opacity-100">
-            {theme === 'light' ? <><Moon size={18} /> Dark Mode</> : <><Sun size={18} /> Light Mode</>}
+          <button
+            onClick={toggleTheme}
+            className="flex items-center gap-2 text-sm uppercase tracking-widest opacity-70 hover:opacity-100"
+          >
+            {theme === 'light' ? (
+              <>
+                <Moon size={18} /> Dark Mode
+              </>
+            ) : (
+              <>
+                <Sun size={18} /> Light Mode
+              </>
+            )}
           </button>
 
           {isLoggedIn && (
-            <button onClick={() => { onLogout(); onClose(); }} className="flex items-center gap-2 text-sm uppercase tracking-widest text-red-500 hover:text-red-400">
+            <button
+              onClick={() => {
+                onLogout();
+                onClose();
+              }}
+              className="flex items-center gap-2 text-sm uppercase tracking-widest text-red-500 hover:text-red-400"
+            >
               <LogOut size={18} /> Logout
             </button>
           )}

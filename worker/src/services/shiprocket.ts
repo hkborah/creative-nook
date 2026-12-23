@@ -31,6 +31,7 @@ async function getToken(env: Env): Promise<string | null> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: cfg.email, password: cfg.password }),
+    signal: AbortSignal.timeout(8000),
   });
   const data = (await res.json()) as { token?: string };
   if (!data.token) return null;
@@ -45,6 +46,7 @@ export interface ShippingEstimate {
   courier: string;
 }
 
+/** Estimate Shiprocket shipping rate/courier, falling back to a default when unavailable. */
 export async function estimateShipping(
   env: Env,
   pickupPincode: string,
@@ -61,7 +63,10 @@ export async function estimateShipping(
   if (!token) return fallback;
   try {
     const url = `${BASE}/courier/serviceability/?pickup_postcode=${encodeURIComponent(pickupPincode)}&delivery_postcode=${encodeURIComponent(deliveryPincode)}&weight=${weightKg}&cod=0`;
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8000),
+    });
     const data = (await res.json()) as {
       status?: number;
       available_courier_companies?: Array<{ rate?: number; etd?: string; courier_name?: string }>;
@@ -86,6 +91,7 @@ export interface ShiprocketOrderResult {
   awb: string | null;
 }
 
+/** Create a Shiprocket adhoc order (mocked when credentials are absent). */
 export async function createShiprocketOrder(
   env: Env,
   payload: Record<string, unknown>,
@@ -103,6 +109,7 @@ export async function createShiprocketOrder(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
     });
     const data = (await res.json()) as {
       order_id?: number | string;
@@ -127,10 +134,8 @@ export async function createShiprocketOrder(
   }
 }
 
-export async function requestPickup(
-  env: Env,
-  shipmentIds: string[],
-): Promise<boolean> {
+/** Request a Shiprocket pickup for the given shipment ids. */
+export async function requestPickup(env: Env, shipmentIds: string[]): Promise<boolean> {
   const token = await getToken(env);
   if (!token) return false;
   try {
@@ -138,6 +143,7 @@ export async function requestPickup(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ shipment_id: shipmentIds }),
+      signal: AbortSignal.timeout(8000),
     });
     return res.ok;
   } catch {

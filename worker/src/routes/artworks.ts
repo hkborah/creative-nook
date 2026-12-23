@@ -108,7 +108,10 @@ app.put('/api/artworks/:id', requireAuth, requireApprovedSeller, async (c) => {
 app.delete('/api/artworks/:id', requireAuth, requireApprovedSeller, async (c) => {
   const db = initDb(c.env.DB);
   const id = parseOrThrow(idSchema, c.req.param('id'));
-  return ok(c, await artworks.archiveArtwork(db, { clerkId: c.get('clerkId'), isAdmin: c.get('isAdmin') }, id));
+  return ok(
+    c,
+    await artworks.archiveArtwork(db, { clerkId: c.get('clerkId'), isAdmin: c.get('isAdmin') }, id),
+  );
 });
 
 /** Buyer submits a review (pending until the seller approves). */

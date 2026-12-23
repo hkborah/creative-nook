@@ -1,12 +1,12 @@
-@import "tailwindcss";
-@import "@fontsource/inter/latin-300.css";
-@import "@fontsource/inter/latin-400.css";
-@import "@fontsource/inter/latin-500.css";
-@import "@fontsource/inter/latin-600.css";
-@import "@fontsource/playfair-display/latin-400.css";
-@import "@fontsource/playfair-display/latin-400-italic.css";
-@import "@fontsource/playfair-display/latin-600.css";
-@import "@fontsource/playfair-display/latin-700.css";
+@import 'tailwindcss';
+@import '@fontsource/inter/latin-300.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/playfair-display/latin-400.css';
+@import '@fontsource/playfair-display/latin-400-italic.css';
+@import '@fontsource/playfair-display/latin-600.css';
+@import '@fontsource/playfair-display/latin-700.css';
 
 @theme {
   --color-theme-bg: var(--bg-color);
@@ -15,35 +15,41 @@
   --color-theme-card: var(--card-bg);
   --color-theme-border: var(--border-color);
 
-  --font-display: "Playfair Display", serif;
-  --font-sans: "Inter", sans-serif;
+  --font-display: 'Playfair Display', serif;
+  --font-sans: 'Inter', sans-serif;
 }
 
 :root {
   /* Light Mode Palette */
-  --bg-color: #FAF8F5;
-  --text-color: #1A1A1A;
-  --accent-color: #C87A5A;
-  --card-bg: #FFFFFF;
-  --border-color: #E8E4DE;
+  --bg-color: #faf8f5;
+  --text-color: #1a1a1a;
+  --accent-color: #c87a5a;
+  --card-bg: #ffffff;
+  --border-color: #e8e4de;
 }
 
-html[data-theme="dark"] {
+html[data-theme='dark'] {
   /* Dark Mode Palette */
   --bg-color: #121212;
-  --text-color: #E5E5E5;
-  --accent-color: #E89070;
-  --card-bg: #1E1E1E;
+  --text-color: #e5e5e5;
+  --accent-color: #e89070;
+  --card-bg: #1e1e1e;
   --border-color: #333333;
 }
 
 html {
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
 }
 
 @keyframes slideInRight {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 
 .animate-slide-in-right {
@@ -52,8 +58,12 @@ html {
 
 /* Used across ~25 components in the original build but was never defined there */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .animate-fade-in {
@@ -71,12 +81,25 @@ body {
 }
 
 /* Scrollbar helpers referenced in the original build but never defined */
-.custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
-.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
 
-.hide-scrollbar::-webkit-scrollbar { display: none; }
-.hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
 
 /* Accessibility: skip link + visible keyboard focus */
 .skip-link {
@@ -93,7 +116,9 @@ body {
   transform: translateY(-200%);
   transition: transform 0.2s ease;
 }
-.skip-link:focus { transform: translateY(0); }
+.skip-link:focus {
+  transform: translateY(0);
+}
 
 :focus-visible {
   outline: 2px solid var(--accent-color);
@@ -101,24 +126,62 @@ body {
 }
 
 /* Lightbox zoom levels (replaces inline transform styles) */
-.lightbox-scale-100 { transform: scale(1); }
-.lightbox-scale-150 { transform: scale(1.5); }
-.lightbox-scale-200 { transform: scale(2); }
-.lightbox-scale-250 { transform: scale(2.5); }
-.lightbox-scale-300 { transform: scale(3); }
-.lightbox-scale-350 { transform: scale(3.5); }
-.lightbox-scale-400 { transform: scale(4); }
-.lightbox-transition { transition: transform 0.3s ease; }
+.lightbox-scale-100 {
+  transform: scale(1);
+}
+.lightbox-scale-150 {
+  transform: scale(1.5);
+}
+.lightbox-scale-200 {
+  transform: scale(2);
+}
+.lightbox-scale-250 {
+  transform: scale(2.5);
+}
+.lightbox-scale-300 {
+  transform: scale(3);
+}
+.lightbox-scale-350 {
+  transform: scale(3.5);
+}
+.lightbox-scale-400 {
+  transform: scale(4);
+}
+.lightbox-transition {
+  transition: transform 0.3s ease;
+}
 
 /* Fractional star rating fill (replaces inline width styles) */
-.rating-fill-0 { width: 0%; }
-.rating-fill-10 { width: 10%; }
-.rating-fill-20 { width: 20%; }
-.rating-fill-30 { width: 30%; }
-.rating-fill-40 { width: 40%; }
-.rating-fill-50 { width: 50%; }
-.rating-fill-60 { width: 60%; }
-.rating-fill-70 { width: 70%; }
-.rating-fill-80 { width: 80%; }
-.rating-fill-90 { width: 90%; }
-.rating-fill-100 { width: 100%; }
+.rating-fill-0 {
+  width: 0%;
+}
+.rating-fill-10 {
+  width: 10%;
+}
+.rating-fill-20 {
+  width: 20%;
+}
+.rating-fill-30 {
+  width: 30%;
+}
+.rating-fill-40 {
+  width: 40%;
+}
+.rating-fill-50 {
+  width: 50%;
+}
+.rating-fill-60 {
+  width: 60%;
+}
+.rating-fill-70 {
+  width: 70%;
+}
+.rating-fill-80 {
+  width: 80%;
+}
+.rating-fill-90 {
+  width: 90%;
+}
+.rating-fill-100 {
+  width: 100%;
+}

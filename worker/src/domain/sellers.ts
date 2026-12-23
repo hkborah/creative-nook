@@ -55,10 +55,16 @@ export async function onboardSeller(
     pickupContactPerson: input.pickupContactPerson ?? (actor.name || null),
     pickupContactPhone: input.pickupContactPhone ?? null,
     billingSameAsDispatch,
-    billingAddress: billingSameAsDispatch ? input.pickupAddress ?? null : input.billingAddress ?? null,
-    billingCity: billingSameAsDispatch ? input.pickupCity ?? null : input.billingCity ?? null,
-    billingState: billingSameAsDispatch ? input.pickupState ?? null : input.billingState ?? null,
-    billingPincode: billingSameAsDispatch ? input.pickupPincode ?? null : input.billingPincode ?? null,
+    billingAddress: billingSameAsDispatch
+      ? (input.pickupAddress ?? null)
+      : (input.billingAddress ?? null),
+    billingCity: billingSameAsDispatch ? (input.pickupCity ?? null) : (input.billingCity ?? null),
+    billingState: billingSameAsDispatch
+      ? (input.pickupState ?? null)
+      : (input.billingState ?? null),
+    billingPincode: billingSameAsDispatch
+      ? (input.pickupPincode ?? null)
+      : (input.billingPincode ?? null),
     hasGst,
     gstNumber: input.gstNumber ?? null,
     legalBusinessName: input.legalBusinessName ?? null,
@@ -93,6 +99,7 @@ export async function onboardSeller(
   return { seller };
 }
 
+/** Seller profile (or null) for the studio view. */
 export async function getSellerProfile(db: DB, userId: string) {
   return { seller: await sellersRepo.findSellerByUserId(db, userId) };
 }
@@ -103,10 +110,12 @@ export async function getSellerKycStatus(db: DB, userId: string) {
   return seller?.kycStatus ?? null;
 }
 
+/** Seller payout ledger. */
 export async function listSellerPayouts(db: DB, sellerId: string) {
   return { payouts: await ordersRepo.listPayoutsBySeller(db, sellerId) };
 }
 
+/** Reviews on the seller's artworks. */
 export async function listSellerReviews(db: DB, sellerId: string) {
   return { reviews: await reviewsRepo.listReviewsBySeller(db, sellerId) };
 }

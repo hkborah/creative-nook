@@ -28,6 +28,7 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** Resolve Razorpay credentials and whether live keys are configured. */
 export function razorpayEnv(env: Env) {
   return {
     keyId: env.RAZORPAY_KEY_ID,
@@ -43,6 +44,7 @@ export function razorpayEnv(env: Env) {
 
 const BASE = 'https://api.razorpay.com/v1';
 
+/** Create a Razorpay order server-side (mocked in test mode). Throws ExternalServiceError on failure. */
 export async function createRazorpayOrder(
   env: Env,
   amountPaise: number,
@@ -61,6 +63,7 @@ export async function createRazorpayOrder(
       Authorization: `Basic ${auth}`,
     },
     body: JSON.stringify({ amount: amountPaise, currency: 'INR', receipt }),
+    signal: AbortSignal.timeout(8000),
   });
   const data = (await res.json()) as { id?: string; error?: { description?: string } };
   if (!res.ok || !data.id) {
@@ -72,6 +75,7 @@ export async function createRazorpayOrder(
   return { id: data.id, key_id: cfg.keyId };
 }
 
+/** Verify the Razorpay checkout signature (order_id|payment_id HMAC). Returns true in test mode. */
 export async function verifyRazorpaySignature(
   env: Env,
   orderId: string,
@@ -84,7 +88,12 @@ export async function verifyRazorpaySignature(
   return safeEqual(expected, signature);
 }
 
-export async function verifyRazorpayWebhook(env: Env, rawBody: string, signature: string): Promise<boolean> {
+/** Verify a Razorpay webhook HMAC signature. Returns false when not configured. */
+export async function verifyRazorpayWebhook(
+  env: Env,
+  rawBody: string,
+  signature: string,
+): Promise<boolean> {
   const cfg = razorpayEnv(env);
   if (!cfg.configured || !cfg.webhookSecret) return false;
   const expected = await hmacSha256Hex(cfg.webhookSecret, rawBody);

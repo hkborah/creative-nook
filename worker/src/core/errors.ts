@@ -45,6 +45,12 @@ export class ConflictError extends AppError {
   }
 }
 
+export class RateLimitError extends AppError {
+  constructor(message = 'Too many requests. Please try again shortly.', code = 'RATE_LIMITED') {
+    super(code, message, 429);
+  }
+}
+
 export class ExternalServiceError extends AppError {
   constructor(message: string, code = 'EXTERNAL_SERVICE_ERROR') {
     super(code, message, 502);

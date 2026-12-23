@@ -32,6 +32,7 @@ function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Perform a JSON API request, unwrapping the { data, meta, error } envelope and throwing ApiError. */
 export async function apiFetch<T = unknown>(
   path: string,
   opts: {
@@ -70,8 +71,10 @@ export const api = {
   get: <T>(path: string, token?: string | null) => apiFetch<T>(path, { token }),
   post: <T>(path: string, body: unknown, token?: string | null, headers?: Record<string, string>) =>
     apiFetch<T>(path, { token, method: 'POST', body, headers }),
-  put: <T>(path: string, body: unknown, token?: string | null) => apiFetch<T>(path, { token, method: 'PUT', body }),
-  patch: <T>(path: string, body: unknown, token?: string | null) => apiFetch<T>(path, { token, method: 'PATCH', body }),
+  put: <T>(path: string, body: unknown, token?: string | null) =>
+    apiFetch<T>(path, { token, method: 'PUT', body }),
+  patch: <T>(path: string, body: unknown, token?: string | null) =>
+    apiFetch<T>(path, { token, method: 'PATCH', body }),
   del: <T>(path: string, token?: string | null) => apiFetch<T>(path, { token, method: 'DELETE' }),
 };
 

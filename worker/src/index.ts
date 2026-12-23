@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { HTTPException } from 'hono/http-exception';
+import { timeout } from 'hono/timeout';
 import { ZodError } from 'zod';
 import type { Env } from './db/client';
 import { AppError, InternalError, NotFoundError, ValidationError } from './core/errors';
@@ -19,6 +21,7 @@ import miscRoutes from './routes/misc';
 const app = new Hono<{ Bindings: Env }>();
 
 app.use('*', securityHeaders);
+app.use('/api/*', timeout(15000));
 app.use(
   '*',
   cors({
@@ -40,7 +43,13 @@ app.use(
       }
       return null;
     },
-    allowHeaders: ['Content-Type', 'Authorization', 'X-Content-Type', 'X-Filename', 'X-Razorpay-Signature'],
+    allowHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Content-Type',
+      'X-Filename',
+      'X-Razorpay-Signature',
+    ],
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     maxAge: 86400,
   }),
@@ -60,6 +69,10 @@ app.onError((err, c) => {
   }
   if (err instanceof ZodError) {
     return fail(c, new ValidationError(err.issues[0]?.message ?? 'Invalid input'));
+  }
+  if (err instanceof HTTPException) {
+    const code = err.status === 504 ? 'REQUEST_TIMEOUT' : `HTTP_${err.status}`;
+    return fail(c, new AppError(code, err.message || 'Request failed', err.status));
   }
   logger.error('Unhandled API error', {
     message: err instanceof Error ? err.message : String(err),

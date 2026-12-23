@@ -16,7 +16,13 @@ interface MyStudioProps {
 
 type Tab = 'dashboard' | 'inventory' | 'reviews' | 'finance';
 
-export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfile }: MyStudioProps) {
+/** Seller studio modal: inventory, sales, payouts and reviews. */
+export default function MyStudio({
+  getToken,
+  sellerProfile,
+  onClose,
+  onOpenProfile,
+}: MyStudioProps) {
   const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   const [tab, setTab] = useState<Tab>('dashboard');
   const [artworks, setArtworks] = useState<Artwork[]>([]);
@@ -68,23 +74,40 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
   const tabs: { id: Tab; label: string }[] = [
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'inventory', label: 'Inventory' },
-    { id: 'reviews', label: `Ratings & Reviews${pendingReviews.length ? ` (${pendingReviews.length})` : ''}` },
+    {
+      id: 'reviews',
+      label: `Ratings & Reviews${pendingReviews.length ? ` (${pendingReviews.length})` : ''}`,
+    },
     { id: 'finance', label: 'Financials & SOA' },
   ];
 
   return (
-    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[180] bg-theme-bg overflow-y-auto animate-fade-in">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      tabIndex={-1}
+      className="fixed inset-0 z-[180] bg-theme-bg overflow-y-auto animate-fade-in"
+    >
       <div className="sticky top-0 z-10 bg-theme-bg/90 backdrop-blur-md border-b border-theme-border">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div>
             <h1 className="font-display text-3xl">My Studio</h1>
-            <p className="text-xs opacity-70">Welcome back, {sellerProfile?.storeName ?? 'Artist'}</p>
+            <p className="text-xs opacity-70">
+              Welcome back, {sellerProfile?.storeName ?? 'Artist'}
+            </p>
           </div>
           <div className="flex items-center gap-3">
-            <button onClick={onOpenProfile} className="border border-theme-border px-4 py-2 text-xs uppercase tracking-widest hover:border-theme-accent hover:text-theme-accent transition-colors">
+            <button
+              onClick={onOpenProfile}
+              className="border border-theme-border px-4 py-2 text-xs uppercase tracking-widest hover:border-theme-accent hover:text-theme-accent transition-colors"
+            >
               Store Profile, GST & Dispatch
             </button>
-            <button onClick={onClose} className="flex items-center gap-2 bg-theme-text text-theme-bg px-4 py-2 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity">
+            <button
+              onClick={onClose}
+              className="flex items-center gap-2 bg-theme-text text-theme-bg px-4 py-2 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity"
+            >
               <X size={14} /> Back to Gallery
             </button>
           </div>
@@ -95,7 +118,9 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`pb-3 text-xs uppercase tracking-widest font-semibold whitespace-nowrap border-b-2 transition-colors ${
-                tab === t.id ? 'border-theme-accent text-theme-text' : 'border-transparent text-theme-text/50 hover:text-theme-text'
+                tab === t.id
+                  ? 'border-theme-accent text-theme-text'
+                  : 'border-transparent text-theme-text/50 hover:text-theme-text'
               }`}
             >
               {t.label}
@@ -106,7 +131,9 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
 
       <div className="max-w-7xl mx-auto px-6 py-10">
         {loading ? (
-          <div className="text-center py-24 opacity-60 text-sm uppercase tracking-widest animate-pulse">Loading your studio…</div>
+          <div className="text-center py-24 opacity-60 text-sm uppercase tracking-widest animate-pulse">
+            Loading your studio…
+          </div>
         ) : (
           <>
             {tab === 'dashboard' && (
@@ -117,35 +144,58 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
                     <p className="font-display text-3xl">{formatPaise(totalSales)}</p>
                   </div>
                   <div className="bg-theme-card border border-theme-border p-6 shadow-sm">
-                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Net Earnings (after TDS)</p>
+                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">
+                      Net Earnings (after TDS)
+                    </p>
                     <p className="font-display text-3xl">{formatPaise(totalEarnings)}</p>
                   </div>
                   <div className="bg-theme-card border border-theme-border p-6 shadow-sm">
-                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Live Artworks</p>
-                    <p className="font-display text-3xl">{artworks.filter((a) => a.status === 'live').length}</p>
+                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">
+                      Live Artworks
+                    </p>
+                    <p className="font-display text-3xl">
+                      {artworks.filter((a) => a.status === 'live').length}
+                    </p>
                   </div>
                   <div className="bg-theme-card border border-theme-border p-6 shadow-sm">
-                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Pending Reviews</p>
+                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">
+                      Pending Reviews
+                    </p>
                     <p className="font-display text-3xl">{pendingReviews.length}</p>
                   </div>
                 </div>
 
                 <div>
-                  <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-4 border-b border-theme-border pb-2">Recent Orders</h3>
+                  <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-4 border-b border-theme-border pb-2">
+                    Recent Orders
+                  </h3>
                   {soldOrders.length === 0 ? (
                     <p className="text-sm opacity-60">No orders yet.</p>
                   ) : (
                     <div className="space-y-3">
                       {soldOrders.slice(0, 5).map((o) => (
-                        <div key={o.id} className="flex items-center gap-4 border border-theme-border bg-theme-card p-4">
-                          <img loading="lazy" decoding="async" src={o.artworkImage ?? '/creativenooklogo.svg'} alt={o.artworkTitle ?? ''} className="w-14 h-14 object-cover border border-theme-border" />
+                        <div
+                          key={o.id}
+                          className="flex items-center gap-4 border border-theme-border bg-theme-card p-4"
+                        >
+                          <img
+                            loading="lazy"
+                            decoding="async"
+                            src={o.artworkImage ?? '/creativenooklogo.svg'}
+                            alt={o.artworkTitle ?? ''}
+                            className="w-14 h-14 object-cover border border-theme-border"
+                          />
                           <div className="flex-1 min-w-0">
                             <p className="font-display truncate">{o.artworkTitle}</p>
-                            <p className="text-xs opacity-70">{o.orderNo} · {o.createdAt?.slice(0, 10)}</p>
+                            <p className="text-xs opacity-70">
+                              {o.orderNo} · {o.createdAt?.slice(0, 10)}
+                            </p>
                           </div>
                           <div className="text-right">
                             <p className="font-medium">{formatPaise(o.customerTotal)}</p>
-                            <p className="text-[11px] uppercase tracking-wider opacity-60">{o.status}</p>
+                            <p className="text-[11px] uppercase tracking-wider opacity-60">
+                              {o.status}
+                            </p>
                           </div>
                         </div>
                       ))}
@@ -161,7 +211,9 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
 
             {tab === 'reviews' && (
               <div className="space-y-6">
-                <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-4 border-b border-theme-border pb-2">Artwork Reviews</h3>
+                <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-4 border-b border-theme-border pb-2">
+                  Artwork Reviews
+                </h3>
                 {reviews.length === 0 && <p className="text-sm opacity-60">No reviews yet.</p>}
                 {reviews.map((r) => (
                   <div key={r.id} className="border border-theme-border bg-theme-card p-5">
@@ -170,20 +222,33 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
                         <span className="font-medium text-sm">{r.reviewerName}</span>
                         <span className="flex text-yellow-500">
                           {[1, 2, 3, 4, 5].map((s) => (
-                            <Star key={s} size={12} fill={s <= r.stars ? 'currentColor' : 'none'} className={s > r.stars ? 'text-theme-border' : ''} />
+                            <Star
+                              key={s}
+                              size={12}
+                              fill={s <= r.stars ? 'currentColor' : 'none'}
+                              className={s > r.stars ? 'text-theme-border' : ''}
+                            />
                           ))}
                         </span>
                       </div>
-                      <span className="text-[11px] uppercase tracking-widest opacity-60">{r.status}</span>
+                      <span className="text-[11px] uppercase tracking-widest opacity-60">
+                        {r.status}
+                      </span>
                     </div>
                     <p className="text-xs opacity-70 mb-3">{r.artworkTitle ?? ''}</p>
                     <p className="text-sm opacity-90 mb-4">{r.comment}</p>
                     {r.status === 'pending' && (
                       <div className="flex gap-3">
-                        <button onClick={() => moderateReview(r.id, 'approved')} className="flex items-center gap-1.5 bg-theme-text text-theme-bg px-4 py-2 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity">
+                        <button
+                          onClick={() => moderateReview(r.id, 'approved')}
+                          className="flex items-center gap-1.5 bg-theme-text text-theme-bg px-4 py-2 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity"
+                        >
                           <CheckCircle2 size={14} /> Approve & Publish
                         </button>
-                        <button onClick={() => moderateReview(r.id, 'rejected')} className="flex items-center gap-1.5 border border-theme-border px-4 py-2 text-xs uppercase tracking-widest text-red-500 hover:border-red-500 transition-colors">
+                        <button
+                          onClick={() => moderateReview(r.id, 'rejected')}
+                          className="flex items-center gap-1.5 border border-theme-border px-4 py-2 text-xs uppercase tracking-widest text-red-500 hover:border-red-500 transition-colors"
+                        >
                           <XCircle size={14} /> Reject & Purge
                         </button>
                       </div>
@@ -197,12 +262,20 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
               <div className="space-y-8">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                   <div className="bg-theme-card border border-theme-border p-6 shadow-sm">
-                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Gross Sales (ex-GST)</p>
-                    <p className="font-display text-3xl">{formatPaise(payouts.reduce((s, p) => s + p.grossSale, 0))}</p>
+                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">
+                      Gross Sales (ex-GST)
+                    </p>
+                    <p className="font-display text-3xl">
+                      {formatPaise(payouts.reduce((s, p) => s + p.grossSale, 0))}
+                    </p>
                   </div>
                   <div className="bg-theme-card border border-theme-border p-6 shadow-sm">
-                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">TDS Withheld (194O)</p>
-                    <p className="font-display text-3xl">{formatPaise(payouts.reduce((s, p) => s + p.tdsAmount, 0))}</p>
+                    <p className="text-xs uppercase tracking-widest opacity-60 mb-2">
+                      TDS Withheld (194O)
+                    </p>
+                    <p className="font-display text-3xl">
+                      {formatPaise(payouts.reduce((s, p) => s + p.tdsAmount, 0))}
+                    </p>
                   </div>
                   <div className="bg-theme-card border border-theme-border p-6 shadow-sm">
                     <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Net Payout</p>
@@ -211,9 +284,13 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
                 </div>
 
                 <div>
-                  <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-4 border-b border-theme-border pb-2">Payout Ledger</h3>
+                  <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-4 border-b border-theme-border pb-2">
+                    Payout Ledger
+                  </h3>
                   {payouts.length === 0 ? (
-                    <p className="text-sm opacity-60">No payouts yet. Payouts are released after delivery confirmation.</p>
+                    <p className="text-sm opacity-60">
+                      No payouts yet. Payouts are released after delivery confirmation.
+                    </p>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
@@ -238,12 +315,17 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
                               <td className="py-3 pr-4">{formatPaise(p.tcsAmount)}</td>
                               <td className="py-3 pr-4 font-medium">{formatPaise(p.netPayout)}</td>
                               <td className="py-3">
-                                <span className={`text-[11px] uppercase tracking-widest px-2 py-1 rounded-full ${
-                                  p.status === 'paid' ? 'bg-green-500/10 text-green-500'
-                                  : p.status === 'released' ? 'bg-theme-accent/10 text-theme-accent'
-                                  : p.status === 'failed' ? 'bg-red-500/10 text-red-500'
-                                  : 'bg-theme-border text-theme-text/70'
-                                }`}>
+                                <span
+                                  className={`text-[11px] uppercase tracking-widest px-2 py-1 rounded-full ${
+                                    p.status === 'paid'
+                                      ? 'bg-green-500/10 text-green-500'
+                                      : p.status === 'released'
+                                        ? 'bg-theme-accent/10 text-theme-accent'
+                                        : p.status === 'failed'
+                                          ? 'bg-red-500/10 text-red-500'
+                                          : 'bg-theme-border text-theme-text/70'
+                                  }`}
+                                >
                                   {p.status === 'released' ? 'Released (post-delivery)' : p.status}
                                 </span>
                               </td>
@@ -254,7 +336,9 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
                     </div>
                   )}
                   <p className="text-[11px] opacity-50 mt-4">
-                    * Payouts are held until delivery is confirmed, then settled via Razorpay Route. TDS (u/s 194O) is withheld from the gross sale and credited against your PAN. TCS (u/s 206C(1H)) is recorded on buyer receipts as a platform ledger entry.
+                    * Payouts are held until delivery is confirmed, then settled via Razorpay Route.
+                    TDS (u/s 194O) is withheld from the gross sale and credited against your PAN.
+                    TCS (u/s 206C(1H)) is recorded on buyer receipts as a platform ledger entry.
                   </p>
                 </div>
               </div>

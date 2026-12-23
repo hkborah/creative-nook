@@ -119,6 +119,17 @@ Browser
   host when moving to a production Clerk instance.
 - **Self-hosted fonts.** `@fontsource/inter` + `@fontsource/playfair-display` (latin subsets) replace
   Google Fonts; font-display is `swap`.
+- **Route-level code splitting.** Heavy modals/dashboards (Auth, Product, Cart, Checkout,
+  MyStudio, BuyerDashboard, SellerOnboarding, AdminDashboard) are `React.lazy` chunks; the entry
+  bundle is ~126 kB gzip.
+- **Soft deletes & atomic sequences.** Artworks carry `deleted_at` (hidden from all catalog/listing
+  queries when set; archive sets it). Invoice numbers come from an atomic `sequences` upsert
+  (`invoice-<year>`), avoiding duplicate-number races under concurrent finalization.
+- **Limits & timeouts.** KV fixed-window rate limits (uploads 30/min, order creation 20/min, custom
+  requests 10/min, public pricing preview 120/min per IP), a 15s API request timeout and 8s
+  AbortSignal timeouts on Razorpay/Shiprocket fetches.
+- **Contributor workflow.** `CONTRIBUTING.md` documents branching, Conventional Commits, local
+  checks, migrations and release tags; CI (GitHub Actions) runs lint/typecheck/test/format/build.
 - **Accessibility.** Skip-to-content link, `<main>` landmark, `:focus-visible` outline, semantic
   dialog roots (`role="dialog" aria-modal="true"`) with focus trap / Escape / scroll lock / focus
   restore via `useModalA11y`, alt text on images and lazy-loading (`loading="lazy" decoding="async"`)
@@ -126,19 +137,23 @@ Browser
 
 ## Verification
 
-- `npm run build` runs strict `tsc -b` + Vite build. `npm run lint` uses oxlint.
-- `npx tsc -p worker/tsconfig.json --noEmit` typechecks the Worker.
+- `npm test` runs Vitest: unit tests (pricing, taxonomy) and Miniflare-based API integration tests
+  (envelope, security headers, validation codes, CORS, webhooks, media 404, rate limiting).
+- `npm run typecheck` runs strict frontend `tsc -b` + worker `tsc --noEmit`.
+- `npm run lint` (oxlint, 0 errors), `npm run format:check` (Prettier), `npm run build`.
 - Live smoke tests were run against the deployed Worker for auth, seller/KYC gating, upload
-  rejection, pagination, idempotent order creation, and batched payment finalization.
+  rejection, pagination, idempotent order creation, batched payment finalization, soft delete and
+  atomic invoice numbering.
+- CI workflow: `.github/workflows/ci.yml` runs lint, typecheck, test, format check and build.
 
 ## Known limitations / next steps
 
-- No HTTP route-level code splitting yet (single ~154 kB gzip JS bundle).
-- Soft deletes are represented by `status: 'archived'` (no `deleted_at` column).
-- Tests: only `scripts/pricing.test.ts` plus ad-hoc live verification; no committed API integration
-  suite or repository unit tests.
-- No query timeouts or generic rate limiting on the Worker.
-- Clerk session-token custom claims are still unset on the instance; the Backend API fallback in
-  `worker/src/auth.ts` covers email/name/admin resolution per request.
-- `requestId`/invoice generation is time/sequence based; concurrent finalizations can race on the
-  sequential invoice number.
+- Clerk session-token custom claims are unset on the instance; the Backend API fallback in
+  `worker/src/auth.ts` resolves email/name/admin per request (latency + rate-limit tradeoff).
+- Query timeouts rely on the 15s API request timeout and 8s external fetch timeouts; D1 exposes no
+  per-query timeout. Rate limiting is KV-based and eventually consistent (deterrent, not hard quota).
+- No end-to-end browser tests (auth/checkout UI flows verified manually and via live API smoke tests).
+- Prettier enforces 100 columns for code; ~331 TS/TSX lines remain longer, ~304 of which are
+  Tailwind className strings that cannot be wrapped automatically.
+- Some React Compiler advisories remain as oxlint warnings (purity / set-state-in-effect in
+  pre-existing components); there are no lint errors.

@@ -40,7 +40,16 @@ function loadScript(src: string): Promise<boolean> {
   });
 }
 
-export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, userEmail, userName, onSuccess }: CheckoutModalProps) {
+/** Checkout modal: shipping form, Razorpay payment and verification. */
+export default function CheckoutModal({
+  isOpen,
+  onClose,
+  cartItems,
+  getToken,
+  userEmail,
+  userName,
+  onSuccess,
+}: CheckoutModalProps) {
   const [step, setStep] = useState<1 | 2>(1);
   const [formData, setFormData] = useState({
     name: userName || userEmail.split('@')[0] || '',
@@ -64,7 +73,10 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
   const subtotal = cartItems.reduce((sum, item) => sum + item.preGstPrice, 0);
   const gstAmount = cartItems.reduce((sum, item) => sum + item.gstAmount, 0);
   const total = subtotal + gstAmount;
-  const gstPct = cartItems.length > 0 ? ((cartItems[0].gstRateBps / 100).toFixed(cartItems[0].gstRateBps % 100 === 0 ? 0 : 1)) : '12';
+  const gstPct =
+    cartItems.length > 0
+      ? (cartItems[0].gstRateBps / 100).toFixed(cartItems[0].gstRateBps % 100 === 0 ? 0 : 1)
+      : '12';
 
   const continueToPayment = (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,18 +92,23 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
         keyId: string;
         amount: number;
         currency: string;
-      }>('/api/razorpay/order', {
-        artworkIds: cartItems.map((i) => i.id),
-        deliveryPincode: formData.zip,
-        shipping: {
-          name: formData.name,
-          phone: formData.phone,
-          address: formData.address,
-          city: formData.city,
-          state: formData.state,
-          pincode: formData.zip,
+      }>(
+        '/api/razorpay/order',
+        {
+          artworkIds: cartItems.map((i) => i.id),
+          deliveryPincode: formData.zip,
+          shipping: {
+            name: formData.name,
+            phone: formData.phone,
+            address: formData.address,
+            city: formData.city,
+            state: formData.state,
+            pincode: formData.zip,
+          },
         },
-      }, token, { 'Idempotency-Key': idempotencyKey.current });
+        token,
+        { 'Idempotency-Key': idempotencyKey.current },
+      );
 
       const scriptLoaded = await loadScript('https://checkout.razorpay.com/v1/checkout.js');
       if (!scriptLoaded) {
@@ -108,11 +125,15 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
         order_id: rzp.razorpayOrderId,
         handler: async function (response: RazorpayPaymentSuccess) {
           try {
-            await api.post('/api/razorpay/verify', {
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            }, token);
+            await api.post(
+              '/api/razorpay/verify',
+              {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              },
+              token,
+            );
             setSuccess(true);
             setTimeout(onSuccess, 1600);
           } catch (err) {
@@ -156,7 +177,8 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
           </div>
           <h2 className="font-display text-3xl mb-4">Payment Successful</h2>
           <p className="text-sm opacity-80 mb-6 leading-relaxed">
-            Your artwork is being prepared for dispatch. A GST invoice and Certificate of Authenticity have been generated in My Collection.
+            Your artwork is being prepared for dispatch. A GST invoice and Certificate of
+            Authenticity have been generated in My Collection.
           </p>
         </div>
       </div>
@@ -164,7 +186,13 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
   }
 
   return (
-    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      tabIndex={-1}
+      className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
+    >
       <div className="bg-theme-card border border-theme-border w-full max-w-4xl relative shadow-2xl animate-fade-in rounded-sm flex flex-col md:flex-row overflow-hidden my-auto max-h-[90vh]">
         <button
           onClick={onClose}
@@ -186,34 +214,83 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
 
           {step === 1 ? (
             <form onSubmit={continueToPayment} className="space-y-4 animate-fade-in">
-              <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-4">Shipping Information</h3>
+              <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-4">
+                Shipping Information
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">Full Name *</label>
-                  <input required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors" />
+                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">
+                    Full Name *
+                  </label>
+                  <input
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
+                  />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">Phone Number *</label>
-                  <input required type="tel" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors" placeholder="For delivery updates" />
+                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">
+                    Phone Number *
+                  </label>
+                  <input
+                    required
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
+                    placeholder="For delivery updates"
+                  />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">Street Address *</label>
-                  <input required value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors" />
+                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">
+                    Street Address *
+                  </label>
+                  <input
+                    required
+                    value={formData.address}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
+                  />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">City *</label>
-                  <input required value={formData.city} onChange={e => setFormData({...formData, city: e.target.value})} className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors" />
+                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">
+                    City *
+                  </label>
+                  <input
+                    required
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
+                  />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">State *</label>
-                  <input required value={formData.state} onChange={e => setFormData({...formData, state: e.target.value})} className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors" />
+                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">
+                    State *
+                  </label>
+                  <input
+                    required
+                    value={formData.state}
+                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                    className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
+                  />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">ZIP / Postal Code *</label>
-                  <input required value={formData.zip} onChange={e => setFormData({...formData, zip: e.target.value})} className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors" />
+                  <label className="block text-xs uppercase tracking-wider mb-1 opacity-70">
+                    ZIP / Postal Code *
+                  </label>
+                  <input
+                    required
+                    value={formData.zip}
+                    onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
+                    className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors"
+                  />
                 </div>
               </div>
-              <button type="submit" className="w-full mt-6 bg-theme-text text-theme-bg py-4 text-sm uppercase tracking-widest font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+              <button
+                type="submit"
+                className="w-full mt-6 bg-theme-text text-theme-bg py-4 text-sm uppercase tracking-widest font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+              >
                 Continue to Payment
               </button>
             </form>
@@ -221,20 +298,34 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
             <div className="animate-fade-in space-y-6">
               <div className="border border-theme-border p-4 bg-theme-bg">
                 <div className="flex justify-between items-center mb-2">
-                  <h3 className="font-sans font-semibold text-sm uppercase tracking-widest">Shipping To</h3>
-                  <button onClick={() => setStep(1)} className="text-xs text-theme-accent hover:underline uppercase tracking-widest">Edit</button>
+                  <h3 className="font-sans font-semibold text-sm uppercase tracking-widest">
+                    Shipping To
+                  </h3>
+                  <button
+                    onClick={() => setStep(1)}
+                    className="text-xs text-theme-accent hover:underline uppercase tracking-widest"
+                  >
+                    Edit
+                  </button>
                 </div>
                 <p className="text-sm opacity-80">{formData.name}</p>
                 <p className="text-sm opacity-80">{formData.address}</p>
-                <p className="text-sm opacity-80">{formData.city}, {formData.state} {formData.zip}</p>
+                <p className="text-sm opacity-80">
+                  {formData.city}, {formData.state} {formData.zip}
+                </p>
                 <p className="text-sm opacity-80 mt-1">{formData.phone}</p>
               </div>
 
               <div className="flex items-start gap-3 bg-theme-accent/10 p-4 border border-theme-accent/20">
                 <Truck className="text-theme-accent shrink-0" size={20} />
                 <div>
-                  <h4 className="text-sm font-semibold text-theme-accent uppercase tracking-widest mb-1">Complimentary Shipping via Shiprocket</h4>
-                  <p className="text-xs opacity-80">Dispatch is picked up from the artist's studio and delivered to your address — covered by Creative Nook.</p>
+                  <h4 className="text-sm font-semibold text-theme-accent uppercase tracking-widest mb-1">
+                    Complimentary Shipping via Shiprocket
+                  </h4>
+                  <p className="text-xs opacity-80">
+                    Dispatch is picked up from the artist's studio and delivered to your address —
+                    covered by Creative Nook.
+                  </p>
                 </div>
               </div>
 
@@ -243,7 +334,8 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
                 disabled={paying}
                 className="w-full bg-theme-accent text-white py-4 flex items-center justify-center gap-2 text-sm uppercase tracking-widest font-semibold hover:bg-theme-text hover:text-theme-bg transition-colors shadow-lg disabled:opacity-50"
               >
-                <CreditCard size={18} /> {paying ? 'Processing...' : `Pay ${formatPaise(total)} via Razorpay`}
+                <CreditCard size={18} />{' '}
+                {paying ? 'Processing...' : `Pay ${formatPaise(total)} via Razorpay`}
               </button>
 
               <div className="flex items-center justify-center gap-2 text-xs opacity-60">
@@ -255,12 +347,20 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
 
         {/* Right Side: Order Summary */}
         <div className="w-full md:w-80 bg-theme-bg p-8 border-t md:border-t-0 md:border-l border-theme-border flex flex-col">
-          <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-6">Order Summary</h3>
+          <h3 className="font-sans font-semibold text-sm uppercase tracking-widest mb-6">
+            Order Summary
+          </h3>
           <div className="flex-1 overflow-y-auto space-y-4 pr-2 mb-6">
-            {cartItems.map(item => (
+            {cartItems.map((item) => (
               <div key={item.id} className="flex gap-3">
                 <div className="w-16 h-16 shrink-0 bg-theme-card border border-theme-border overflow-hidden">
-                  <img loading="lazy" decoding="async" src={item.imageUrl ?? '/creativenooklogo.svg'} alt={item.title} className="w-full h-full object-cover" />
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={item.imageUrl ?? '/creativenooklogo.svg'}
+                    alt={item.title}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-medium line-clamp-1">{item.title}</p>

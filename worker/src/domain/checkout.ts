@@ -5,10 +5,7 @@ import * as ordersRepo from '../data/repositories/orders-repository';
 import * as settingsRepo from '../data/repositories/settings-repository';
 import * as idempotencyRepo from '../data/repositories/idempotency-repository';
 import { computePayout, computePricing } from '../../../shared/pricing';
-import {
-  createRazorpayOrder,
-  verifyRazorpaySignature,
-} from '../services/razorpay';
+import { createRazorpayOrder, verifyRazorpaySignature } from '../services/razorpay';
 import { createShiprocketOrder, estimateShipping, requestPickup } from '../services/shiprocket';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../core/errors';
 import { logger } from '../core/logger';
@@ -97,7 +94,12 @@ export async function getQuote(db: DB, env: Env, input: QuoteInput) {
   const pricing = computePricing(art.priceExpected, settings, art.roundEnabled);
   const seller = await sellersRepo.findSellerByUserId(db, art.sellerId);
   const pickup = seller?.pickupPincode || '110001';
-  const estimate = await estimateShipping(env, pickup, input.deliveryPincode || '110001', art.weightKg);
+  const estimate = await estimateShipping(
+    env,
+    pickup,
+    input.deliveryPincode || '110001',
+    art.weightKg,
+  );
   return {
     artwork: { id: art.id, title: art.title, imageUrl: art.imageUrl, sku: art.sku },
     pricing,
@@ -148,7 +150,11 @@ export async function createOrder(
 
   const totalPaise = picked.reduce((sum, a) => sum + a.customerTotal, 0);
   const rzp = await createRazorpayOrder(env, totalPaise, `rcpt_${Date.now()}`);
-  const orderNo = `CN-ORD-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 36 * 36).toString(36).toUpperCase()}`;
+  const orderNo = `CN-ORD-${Date.now().toString(36).toUpperCase()}${Math.floor(
+    Math.random() * 36 * 36,
+  )
+    .toString(36)
+    .toUpperCase()}`;
 
   // One SQL statement inserts every pending order (atomic).
   const created = await ordersRepo.insertOrdersBatch(
@@ -245,11 +251,10 @@ export async function finalizeOrder(
     });
   }
 
-  // GST invoice number (sequential per financial year).
-  const lastInvoiceNo = await ordersRepo.latestInvoiceNo(db);
-  const lastSeq = lastInvoiceNo ? Number(lastInvoiceNo.split('-').pop()) : 0;
+  // GST invoice number (atomic per-financial-year sequence — race safe).
   const fy = new Date().getFullYear();
-  const invoiceNo = `CN-INV-${fy}-${String(lastSeq + 1).padStart(5, '0')}`;
+  const seq = await ordersRepo.nextInvoiceSequence(db, fy);
+  const invoiceNo = `CN-INV-${fy}-${String(seq).padStart(5, '0')}`;
   const lineItems = [
     {
       description: `${order.artworkTitle} (${order.artworkDimensions})`,
@@ -311,7 +316,12 @@ export async function finalizeOrder(
       billing_phone: order.shippingPhone,
       shipping_is_billing: true,
       order_items: [
-        { name: order.artworkTitle, sku: order.orderNo, units: 1, selling_price: order.preGstPrice / 100 },
+        {
+          name: order.artworkTitle,
+          sku: order.orderNo,
+          units: 1,
+          selling_price: order.preGstPrice / 100,
+        },
       ],
       payment_method: 'Prepaid',
       sub_total: order.customerTotal / 100,
@@ -338,12 +348,7 @@ export async function finalizeOrder(
 }
 
 /** Client-side payment verification (UX confirmation; webhook is the authority). */
-export async function verifyPayment(
-  db: DB,
-  env: Env,
-  buyerId: string,
-  input: VerifyPaymentInput,
-) {
+export async function verifyPayment(db: DB, env: Env, buyerId: string, input: VerifyPaymentInput) {
   const rows = await ordersRepo.findOrdersByRazorpayOrderId(db, input.razorpay_order_id);
   if (!rows.length) throw new NotFoundError('Order not found');
   if (rows.some((o) => o.buyerId !== buyerId)) {

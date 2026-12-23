@@ -1,3 +1,4 @@
+/** Compress and resize an image File to a base64 data URL before upload. */
 export const compressImage = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

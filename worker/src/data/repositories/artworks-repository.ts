@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, like, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, like, or, sql, type SQL } from 'drizzle-orm';
 import type { DB } from '../../db/client';
 import { artworks } from '../../db/schema';
 import { artworkColumns } from '../columns';
@@ -34,8 +34,9 @@ export async function listLiveArtworks(
   page: number,
   limit: number,
 ): Promise<{ rows: Array<ArtworkRow & { sellerName: string }>; total: number }> {
-  const conditions: SQL[] = [eq(artworks.status, 'live')];
-  if (filters.medium && filters.medium !== 'all') conditions.push(eq(artworks.mediumTier, filters.medium));
+  const conditions: SQL[] = [eq(artworks.status, 'live'), isNull(artworks.deletedAt)];
+  if (filters.medium && filters.medium !== 'all')
+    conditions.push(eq(artworks.mediumTier, filters.medium));
   if (filters.format) conditions.push(eq(artworks.panelFormat, filters.format));
   if (filters.valuation) conditions.push(eq(artworks.valuationBand, filters.valuation));
   if (filters.scale) conditions.push(eq(artworks.scaleBand, filters.scale));
@@ -64,7 +65,11 @@ export async function listLiveArtworks(
 
 /** Find one artwork by id. */
 export async function findArtworkById(db: DB, id: number): Promise<ArtworkRow | null> {
-  const [row] = await db.select(artworkColumns).from(artworks).where(eq(artworks.id, id)).limit(1);
+  const [row] = await db
+    .select(artworkColumns)
+    .from(artworks)
+    .where(and(eq(artworks.id, id), isNull(artworks.deletedAt)))
+    .limit(1);
   return row ?? null;
 }
 
@@ -73,7 +78,7 @@ export async function listArtworksBySeller(db: DB, sellerId: string): Promise<Ar
   return db
     .select(artworkColumns)
     .from(artworks)
-    .where(eq(artworks.sellerId, sellerId))
+    .where(and(eq(artworks.sellerId, sellerId), isNull(artworks.deletedAt)))
     .orderBy(desc(artworks.createdAt))
     .all();
 }
@@ -90,24 +95,40 @@ export async function updateArtwork(
   id: number,
   patch: Partial<ArtworkInsert>,
 ): Promise<ArtworkRow | null> {
-  const [row] = await db.update(artworks).set(patch).where(eq(artworks.id, id)).returning(artworkColumns);
+  const [row] = await db
+    .update(artworks)
+    .set(patch)
+    .where(eq(artworks.id, id))
+    .returning(artworkColumns);
   return row ?? null;
 }
 
 /** Archive (soft-remove) an artwork. */
 export async function archiveArtwork(db: DB, id: number, updatedAt: string): Promise<void> {
-  await db.update(artworks).set({ status: 'archived', updatedAt }).where(eq(artworks.id, id));
+  await db
+    .update(artworks)
+    .set({ status: 'archived', updatedAt, deletedAt: updatedAt })
+    .where(eq(artworks.id, id));
 }
 
 /** Fetch several artworks by id (checkout selection). */
 export async function findArtworksByIds(db: DB, ids: number[]): Promise<ArtworkRow[]> {
   if (!ids.length) return [];
-  return db.select(artworkColumns).from(artworks).where(inArray(artworks.id, ids)).all();
+  return db
+    .select(artworkColumns)
+    .from(artworks)
+    .where(and(inArray(artworks.id, ids), isNull(artworks.deletedAt)))
+    .all();
 }
 
 /** All artworks, newest first (admin inventory). */
 export async function listAllArtworks(db: DB): Promise<ArtworkRow[]> {
-  return db.select(artworkColumns).from(artworks).orderBy(desc(artworks.createdAt)).all();
+  return db
+    .select(artworkColumns)
+    .from(artworks)
+    .where(isNull(artworks.deletedAt))
+    .orderBy(desc(artworks.createdAt))
+    .all();
 }
 
 /** Update the rating aggregate for an artwork. */

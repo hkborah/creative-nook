@@ -41,7 +41,11 @@ const idSchema = z.coerce.number().int().positive();
 app.post('/api/seller/onboard', requireAuth, async (c) => {
   const db = initDb(c.env.DB);
   const body = parseOrThrow(sellerOnboardSchema, await readJson(c));
-  const result = await sellers.onboardSeller(db, { clerkId: c.get('clerkId'), name: c.get('name') }, body);
+  const result = await sellers.onboardSeller(
+    db,
+    { clerkId: c.get('clerkId'), name: c.get('name') },
+    body,
+  );
   return ok(c, result);
 });
 

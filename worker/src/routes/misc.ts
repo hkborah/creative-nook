@@ -4,6 +4,7 @@ import type { Env } from '../db/client';
 import { initDb } from '../db/client';
 import { requireAuth } from '../auth';
 import { requireApprovedSeller } from '../middleware/seller';
+import { rateLimit } from '../middleware/rate-limit';
 import { ok, parseOrThrow, readJson } from '../core/http';
 import { NotFoundError } from '../core/errors';
 import { getPublicSettings } from '../domain/settings';
@@ -67,16 +68,22 @@ app.post('/api/me/profile', requireAuth, async (c) => {
 });
 
 /** Direct image upload to R2 (artwork photos, verso scans) — approved sellers only. */
-app.post('/api/uploads', requireAuth, requireApprovedSeller, async (c) => {
-  const data = await c.req.arrayBuffer();
-  const { key } = await storeArtworkImage(c.env, c.get('clerkId'), {
-    contentType: c.req.header('x-content-type') ?? '',
-    filename: c.req.header('x-filename') ?? 'upload.jpg',
-    data,
-  });
-  const origin = new URL(c.req.url).origin;
-  return ok(c, { key, url: `${origin}/media/${key}` });
-});
+app.post(
+  '/api/uploads',
+  requireAuth,
+  rateLimit({ scope: 'upload', limit: 30, windowSeconds: 60, key: (c) => c.get('clerkId') }),
+  requireApprovedSeller,
+  async (c) => {
+    const data = await c.req.arrayBuffer();
+    const { key } = await storeArtworkImage(c.env, c.get('clerkId'), {
+      contentType: c.req.header('x-content-type') ?? '',
+      filename: c.req.header('x-filename') ?? 'upload.jpg',
+      data,
+    });
+    const origin = new URL(c.req.url).origin;
+    return ok(c, { key, url: `${origin}/media/${key}` });
+  },
+);
 
 /** Serve R2 media through the Worker with hardened headers. */
 app.get('/media/*', async (c) => {
@@ -98,11 +105,21 @@ app.get('/media/*', async (c) => {
 });
 
 /** Custom art commission request — verbatim flow (D1 + localStorage). */
-app.post('/api/custom-requests', requireAuth, async (c) => {
-  const db = initDb(c.env.DB);
-  const body = parseOrThrow(customRequestSchema, await readJson(c));
-  const result = await customRequests.createCustomRequest(db, c.get('clerkId'), body);
-  return ok(c, result, 201);
-});
+app.post(
+  '/api/custom-requests',
+  requireAuth,
+  rateLimit({
+    scope: 'custom-request',
+    limit: 10,
+    windowSeconds: 60,
+    key: (c) => c.get('clerkId'),
+  }),
+  async (c) => {
+    const db = initDb(c.env.DB);
+    const body = parseOrThrow(customRequestSchema, await readJson(c));
+    const result = await customRequests.createCustomRequest(db, c.get('clerkId'), body);
+    return ok(c, result, 201);
+  },
+);
 
 export default app;

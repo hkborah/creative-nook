@@ -2,7 +2,16 @@
  * Explicit column maps for every table. Repositories select through these
  * maps so no query ever emits `SELECT *`.
  */
-import { artworks, customRequests, invoices, orders, payouts, reviews, sellers, users } from '../db/schema';
+import {
+  artworks,
+  customRequests,
+  invoices,
+  orders,
+  payouts,
+  reviews,
+  sellers,
+  users,
+} from '../db/schema';
 
 export const userColumns = {
   clerkId: users.clerkId,
@@ -92,6 +101,7 @@ export const artworkColumns = {
   ratingCount: artworks.ratingCount,
   createdAt: artworks.createdAt,
   updatedAt: artworks.updatedAt,
+  deletedAt: artworks.deletedAt,
 };
 
 export const orderColumns = {

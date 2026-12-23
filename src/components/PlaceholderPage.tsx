@@ -10,7 +10,7 @@ const PAGES: Record<string, { title: string; eyebrow: string; copy: string }> = 
   optical_protocol: {
     title: 'Optical Protocol',
     eyebrow: 'Authenticity, Scanned at the Speed of Light',
-    copy: 'The Optical Protocol is Creative Nook\'s capture standard for Genesis Minting — high-resolution imaging of every surface, verso seal and archival seal. Protocol documentation will be published here.',
+    copy: "The Optical Protocol is Creative Nook's capture standard for Genesis Minting — high-resolution imaging of every surface, verso seal and archival seal. Protocol documentation will be published here.",
   },
   b2b_staging: {
     title: 'B2B Staging',
@@ -24,13 +24,22 @@ const PAGES: Record<string, { title: string; eyebrow: string; copy: string }> = 
   },
 };
 
-export default function PlaceholderPage({ page, onBackToGallery }: { page: PageView; onBackToGallery: () => void }) {
+/** Placeholder view for not-yet-launched collections (secondary exchange, etc.). */
+export default function PlaceholderPage({
+  page,
+  onBackToGallery,
+}: {
+  page: PageView;
+  onBackToGallery: () => void;
+}) {
   const p = PAGES[page];
   if (!p) return null;
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-6 py-24">
       <div className="max-w-2xl w-full text-center animate-fade-in">
-        <p className="text-xs uppercase tracking-widest text-theme-accent font-semibold mb-4">{p.eyebrow}</p>
+        <p className="text-xs uppercase tracking-widest text-theme-accent font-semibold mb-4">
+          {p.eyebrow}
+        </p>
         <h1 className="font-display text-4xl md:text-5xl mb-8">{p.title}</h1>
         <div className="w-16 h-px bg-theme-border mx-auto mb-8"></div>
         <p className="text-base opacity-70 leading-relaxed mb-12 max-w-lg mx-auto">{p.copy}</p>

@@ -4,17 +4,20 @@ import type { Artwork } from '../lib/types';
 
 const CURATED_QUOTES = [
   {
-    quote: "A masterful study in tension and release. The artist's use of negative space forces the viewer to confront the quiet moments between the chaos.",
-    curator: "Isabella Vance, Head Curator"
+    quote:
+      "A masterful study in tension and release. The artist's use of negative space forces the viewer to confront the quiet moments between the chaos.",
+    curator: 'Isabella Vance, Head Curator',
   },
   {
-    quote: "Captured with haunting precision — this work carries the pulse of the contemporary moment with visceral intensity.",
-    curator: "Marcus Thorne, Contemporary Arts"
+    quote:
+      'Captured with haunting precision — this work carries the pulse of the contemporary moment with visceral intensity.',
+    curator: 'Marcus Thorne, Contemporary Arts',
   },
   {
-    quote: "An exquisite dance of shadow and form. The delicate linework creates a dreamscape that feels both timeless and fiercely modern.",
-    curator: "Elena Rostova, Guest Curator"
-  }
+    quote:
+      'An exquisite dance of shadow and form. The delicate linework creates a dreamscape that feels both timeless and fiercely modern.',
+    curator: 'Elena Rostova, Guest Curator',
+  },
 ];
 
 interface CuratorsPickProps {
@@ -22,6 +25,7 @@ interface CuratorsPickProps {
   onProductClick: (product: Artwork) => void;
 }
 
+/** Curator's Pick section highlighting selected artworks. */
 export default function CuratorsPick({ artworks, onProductClick }: CuratorsPickProps) {
   const picks = useMemo(() => artworks.slice(0, 3), [artworks]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -62,13 +66,14 @@ export default function CuratorsPick({ artworks, onProductClick }: CuratorsPickP
 
         <div className="relative group">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 border border-theme-border bg-theme-bg shadow-lg">
-
             {/* Image Side */}
             <div
               className="relative aspect-square lg:aspect-auto lg:h-[600px] overflow-hidden cursor-pointer"
               onClick={() => onProductClick(product)}
             >
-              <img loading="lazy" decoding="async"
+              <img
+                loading="lazy"
+                decoding="async"
                 src={product.imageUrl ?? '/creativenooklogo.svg'}
                 alt={`"${product.title}", an original artwork on Creative Nook.`}
                 className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
@@ -92,7 +97,9 @@ export default function CuratorsPick({ artworks, onProductClick }: CuratorsPickP
 
                 <div className="pt-8 border-t border-theme-border">
                   <h3 className="font-display text-3xl mb-2">{product.title}</h3>
-                  <p className="text-sm opacity-70 uppercase tracking-widest mb-6">by {product.sellerName ?? 'Artist'}</p>
+                  <p className="text-sm opacity-70 uppercase tracking-widest mb-6">
+                    by {product.sellerName ?? 'Artist'}
+                  </p>
 
                   <button
                     onClick={() => onProductClick(product)}
@@ -103,7 +110,6 @@ export default function CuratorsPick({ artworks, onProductClick }: CuratorsPickP
                 </div>
               </div>
             </div>
-
           </div>
 
           {/* Navigation Controls */}
@@ -131,7 +137,6 @@ export default function CuratorsPick({ artworks, onProductClick }: CuratorsPickP
               />
             ))}
           </div>
-
         </div>
       </div>
     </section>

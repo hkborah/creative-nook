@@ -3,6 +3,7 @@ import * as schema from './schema';
 
 export type DB = DrizzleD1Database<typeof schema>;
 
+/** Create a Drizzle client bound to the D1 database. */
 export function initDb(d1: D1Database): DB {
   return drizzle(d1, { schema });
 }

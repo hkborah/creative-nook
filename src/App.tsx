@@ -1,24 +1,32 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useAuthSafe, useUserSafe } from './lib/clerk';
-import { LogOut, Sun, Moon, ShoppingBag, User, Star, Filter, Heart, Palette, X, Menu } from 'lucide-react';
+import {
+  LogOut,
+  Sun,
+  Moon,
+  ShoppingBag,
+  User,
+  Star,
+  Filter,
+  Heart,
+  Palette,
+  X,
+  Menu,
+} from 'lucide-react';
 import MobileDrawer from './components/MobileDrawer';
 import Footer from './components/Footer';
 import PrivacyPolicyModal from './components/PrivacyPolicyModal';
-import AuthModal from './components/AuthModal';
-import ProductModal from './components/ProductModal';
-import CartDrawer from './components/CartDrawer';
-import CheckoutModal from './components/CheckoutModal';
-import MyStudio from './components/MyStudio';
-import BuyerDashboard from './components/BuyerDashboard';
-import SellerOnboarding from './components/SellerOnboarding';
 import CertificateModal from './components/CertificateModal';
 import InvoiceModal from './components/InvoiceModal';
 import CuratorsPick from './components/CuratorsPick';
 import Navigation from './components/Navigation';
 import MobileFilterDrawer from './components/MobileFilterDrawer';
-import FilterSidebar, { filterLabelFor, initialCatalogFilters, type CatalogFilters } from './components/FilterSidebar';
+import FilterSidebar, {
+  filterLabelFor,
+  initialCatalogFilters,
+  type CatalogFilters,
+} from './components/FilterSidebar';
 import CustomArtForm from './components/CustomArtForm';
-import AdminDashboard from './components/AdminDashboard';
 import ProfileModal from './components/ProfileModal';
 import PlaceholderPage from './components/PlaceholderPage';
 import { api } from './lib/api';
@@ -26,6 +34,16 @@ import { logger } from './lib/logger';
 import { useModalA11y } from './lib/use-modal-a11y';
 import { formatPaise } from '../shared/pricing';
 import type { Artwork, Order, Review, SellerProfile } from './lib/types';
+
+// Route-level code splitting: heavy modals/dashboards load on demand.
+const AuthModal = lazy(() => import('./components/AuthModal'));
+const ProductModal = lazy(() => import('./components/ProductModal'));
+const CartDrawer = lazy(() => import('./components/CartDrawer'));
+const CheckoutModal = lazy(() => import('./components/CheckoutModal'));
+const MyStudio = lazy(() => import('./components/MyStudio'));
+const BuyerDashboard = lazy(() => import('./components/BuyerDashboard'));
+const SellerOnboarding = lazy(() => import('./components/SellerOnboarding'));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 
 const LiveActivityBadge = ({ productId }: { productId: string }) => {
   const [viewers, setViewers] = useState(0);
@@ -45,9 +63,16 @@ const LiveActivityBadge = ({ productId }: { productId: string }) => {
   );
 };
 
-export type PageView = 'gallery' | 'custom_art' | 'secondary_exchange' | 'optical_protocol' | 'b2b_staging' | 'private_vault';
+export type PageView =
+  | 'gallery'
+  | 'custom_art'
+  | 'secondary_exchange'
+  | 'optical_protocol'
+  | 'b2b_staging'
+  | 'private_vault';
 type Role = 'guest' | 'buyer' | 'seller' | 'admin';
 
+/** Root SPA shell: header/nav, catalog views, cart and lazy-loaded modals. */
 export default function App() {
   const { isLoaded, isSignedIn, getToken, signOut } = useAuthSafe();
   const { user } = useUserSafe();
@@ -102,13 +127,17 @@ export default function App() {
     if (storedCart) {
       try {
         setCartItems(JSON.parse(storedCart));
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     }
     const storedWishlist = localStorage.getItem('creative-nook-wishlist');
     if (storedWishlist) {
       try {
         setWishlist(JSON.parse(storedWishlist));
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     }
     if (window.location.pathname === '/privacy' || window.location.pathname === '/privacy-policy') {
       setPrivacyOpen(true);
@@ -144,7 +173,8 @@ export default function App() {
         const token = await getToken();
         const data = await api.get<{ user: { role: string }; role: string }>('/api/me', token);
         if (cancelled) return;
-        const role = data.role === 'admin' ? 'admin' : data.user?.role === 'seller' ? 'seller' : 'buyer';
+        const role =
+          data.role === 'admin' ? 'admin' : data.user?.role === 'seller' ? 'seller' : 'buyer';
         setUserRole(role);
         if (role === 'seller') {
           const seller = await api.get<{ seller: SellerProfile | null }>('/api/seller/me', token);
@@ -252,7 +282,9 @@ export default function App() {
   const handleProductClick = async (product: Artwork) => {
     setSelectedProduct(product);
     try {
-      const data = await api.get<{ artwork: Artwork; reviews: Review[] }>(`/api/artworks/${product.id}`);
+      const data = await api.get<{ artwork: Artwork; reviews: Review[] }>(
+        `/api/artworks/${product.id}`,
+      );
       setSelectedReviews(data.reviews);
       setSelectedProduct(data.artwork);
     } catch {
@@ -266,7 +298,9 @@ export default function App() {
       const token = await getToken();
       const data = await api.get<{ seller: SellerProfile | null }>('/api/seller/me', token);
       setSellerProfile(data.seller);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   };
 
   const handleLogout = async () => {
@@ -279,22 +313,36 @@ export default function App() {
   const avgRating = (a: Artwork) => (a.ratingCount > 0 ? (a.rating / 10).toFixed(1) : '0.0');
 
   // Avoid hydration mismatch flash
-  const loginPromptRef = useModalA11y<HTMLDivElement>(loginPromptOpen, () => setLoginPromptOpen(false));
+  const loginPromptRef = useModalA11y<HTMLDivElement>(loginPromptOpen, () =>
+    setLoginPromptOpen(false),
+  );
 
   if (!mounted) return null;
 
   return (
     <div className="min-h-screen font-sans selection:bg-theme-accent selection:text-white transition-colors duration-300">
-      <a href="#main-content" className="skip-link">Skip to main content</a>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       {/* Sticky Header */}
       <header className="sticky top-0 z-50 bg-theme-bg/80 backdrop-blur-md border-b border-theme-border transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button className="md:hidden p-2 -ml-2 text-theme-text/80 hover:text-theme-text focus:outline-none" onClick={() => setMobileMenuOpen(true)}>
+            <button
+              className="md:hidden p-2 -ml-2 text-theme-text/80 hover:text-theme-text focus:outline-none"
+              onClick={() => setMobileMenuOpen(true)}
+            >
               <Menu size={24} />
             </button>
-            <button onClick={handleResetAll} className="group flex items-center gap-3 font-display font-semibold text-lg sm:text-2xl tracking-tight text-left hover:opacity-90 transition-all duration-300 hover:-translate-y-0.5">
-              <img src="/creativenooklogo.svg" alt="Creative Nook Logo" className="h-8 w-8 sm:h-10 sm:w-10 min-w-[32px] sm:min-w-[40px] flex-shrink-0 object-contain rounded-sm transition-transform duration-300 group-hover:scale-105 group-hover:shadow-sm" />
+            <button
+              onClick={handleResetAll}
+              className="group flex items-center gap-3 font-display font-semibold text-lg sm:text-2xl tracking-tight text-left hover:opacity-90 transition-all duration-300 hover:-translate-y-0.5"
+            >
+              <img
+                src="/creativenooklogo.svg"
+                alt="Creative Nook Logo"
+                className="h-8 w-8 sm:h-10 sm:w-10 min-w-[32px] sm:min-w-[40px] flex-shrink-0 object-contain rounded-sm transition-transform duration-300 group-hover:scale-105 group-hover:shadow-sm"
+              />
               Creative Nook
             </button>
           </div>
@@ -316,7 +364,11 @@ export default function App() {
           <div className="flex items-center gap-3 sm:gap-6">
             {/* Hide theme and user auth icons on mobile (moved to drawer) */}
             <div className="hidden md:flex items-center gap-6">
-              <button onClick={toggleTheme} className="p-2 hover:bg-theme-border rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-theme-accent" aria-label="Toggle Theme">
+              <button
+                onClick={toggleTheme}
+                className="p-2 hover:bg-theme-border rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-theme-accent"
+                aria-label="Toggle Theme"
+              >
                 {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
               </button>
 
@@ -327,8 +379,12 @@ export default function App() {
                       onClick={() => setAdminOpen(true)}
                       className="items-center gap-2 bg-theme-text text-theme-bg px-3 py-1 rounded-sm hover:opacity-80 transition-opacity focus:outline-none"
                     >
-                      <span className="hidden sm:inline text-xs font-bold uppercase tracking-widest">Admin</span>
-                      <span className="sm:hidden text-[10px] font-bold uppercase tracking-widest">Admin</span>
+                      <span className="hidden sm:inline text-xs font-bold uppercase tracking-widest">
+                        Admin
+                      </span>
+                      <span className="sm:hidden text-[10px] font-bold uppercase tracking-widest">
+                        Admin
+                      </span>
                     </button>
                   )}
                   {userRole === 'buyer' && (
@@ -370,7 +426,9 @@ export default function App() {
                     className="flex items-center gap-2 hover:text-theme-accent text-red-500 transition-colors focus:outline-none"
                   >
                     <LogOut size={20} className="sm:hidden" />
-                    <span className="hidden sm:inline text-sm font-medium uppercase tracking-widest">Logout</span>
+                    <span className="hidden sm:inline text-sm font-medium uppercase tracking-widest">
+                      Logout
+                    </span>
                   </button>
                 </div>
               ) : (
@@ -400,377 +458,474 @@ export default function App() {
       </header>
 
       <main id="main-content">
-
-      {/* CUSTOM ART PROMPT MODAL */}
-      {loginPromptOpen && (
-        <div ref={loginPromptRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="bg-theme-card border border-theme-border w-full max-w-md p-8 shadow-2xl rounded-sm text-center relative">
-            <button
-              onClick={() => setLoginPromptOpen(false)}
-              className="absolute top-4 right-4 text-theme-text/70 hover:text-theme-text"
-            >
-              <X size={20} />
-            </button>
-            <h2 className="font-display text-2xl mb-2">Authentication Required</h2>
-            <p className="text-sm opacity-70 mb-8 font-sans">
-              To commission a custom piece, please log in or create an account.
-            </p>
-            <div className="flex gap-4">
+        {/* CUSTOM ART PROMPT MODAL */}
+        {loginPromptOpen && (
+          <div
+            ref={loginPromptRef}
+            role="dialog"
+            aria-modal="true"
+            tabIndex={-1}
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in"
+          >
+            <div className="bg-theme-card border border-theme-border w-full max-w-md p-8 shadow-2xl rounded-sm text-center relative">
               <button
-                onClick={() => {
-                  setLoginPromptOpen(false);
-                  setPendingCustomArt(true);
-                  setAuthModalOpen(true);
-                }}
-                className="w-full bg-theme-text text-theme-bg px-6 py-3 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity"
+                onClick={() => setLoginPromptOpen(false)}
+                className="absolute top-4 right-4 text-theme-text/70 hover:text-theme-text"
               >
-                Login
+                <X size={20} />
               </button>
-              <button
-                onClick={() => {
-                  setLoginPromptOpen(false);
-                  setPendingCustomArt(true);
-                  setAuthModalOpen(true);
-                }}
-                className="w-full border border-theme-border text-theme-text px-6 py-3 text-xs uppercase tracking-widest hover:bg-theme-border transition-colors"
-              >
-                Sign Up
-              </button>
+              <h2 className="font-display text-2xl mb-2">Authentication Required</h2>
+              <p className="text-sm opacity-70 mb-8 font-sans">
+                To commission a custom piece, please log in or create an account.
+              </p>
+              <div className="flex gap-4">
+                <button
+                  onClick={() => {
+                    setLoginPromptOpen(false);
+                    setPendingCustomArt(true);
+                    setAuthModalOpen(true);
+                  }}
+                  className="w-full bg-theme-text text-theme-bg px-6 py-3 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity"
+                >
+                  Login
+                </button>
+                <button
+                  onClick={() => {
+                    setLoginPromptOpen(false);
+                    setPendingCustomArt(true);
+                    setAuthModalOpen(true);
+                  }}
+                  className="w-full border border-theme-border text-theme-text px-6 py-3 text-xs uppercase tracking-widest hover:bg-theme-border transition-colors"
+                >
+                  Sign Up
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {currentView === 'custom_art' ? (
-        <CustomArtForm
-          user={user ? { id: user.id, email: user.primaryEmailAddress?.emailAddress ?? '', name: user.fullName ?? user.primaryEmailAddress?.emailAddress?.split('@')[0] ?? '' } : null}
-          getToken={getToken}
-          onBackToGallery={() => setCurrentView('gallery')}
-        />
-      ) : currentView === 'secondary_exchange' || currentView === 'optical_protocol' || currentView === 'b2b_staging' || currentView === 'private_vault' ? (
-        <PlaceholderPage page={currentView} onBackToGallery={() => setCurrentView('gallery')} />
-      ) : (
-        <>
-          {/* Hero Section */}
-          <section className="relative h-[85vh] flex items-center justify-center overflow-hidden">
-            <div className="absolute inset-0 z-0">
-              <img
-                src="https://images.unsplash.com/photo-1513364776144-60967b0f800f?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80"
-                alt="Art Studio"
-                className="w-full h-full object-cover opacity-90"
-              />
-              {/* Subtle gradient overlay to ensure text legibility */}
-              <div className={`absolute inset-0 transition-colors duration-300 ${theme === 'dark' ? 'bg-black/60' : 'bg-black/40'}`}></div>
-            </div>
-            <div className="relative z-10 text-center text-white px-6 max-w-4xl mx-auto">
-              <h1 className="font-display text-5xl md:text-7xl lg:text-8xl font-normal leading-tight mb-6 drop-shadow-lg">
-                Art for the <br/><i className="font-serif italic text-theme-accent drop-shadow-md">curious</i> mind.
-              </h1>
-              <p className="text-lg md:text-xl font-light max-w-xl mx-auto mb-10 opacity-90 drop-shadow-md">
-                Discover one-of-a-kind pieces from independent artists around the globe. Curated for spaces that tell a story.
-              </p>
-              <button
-                onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}
-                className="bg-theme-accent hover:bg-white hover:text-black text-white px-8 py-4 text-sm uppercase tracking-widest transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-white/50"
-              >
-                Explore the Collection
-              </button>
-            </div>
-          </section>
-
-          {/* Curator's Pick Section */}
-          <CuratorsPick artworks={artworks} onProductClick={handleProductClick} />
-
-          {/* Filter and Grid Section */}
-          <section id="catalog" className="max-w-7xl mx-auto px-6 py-24">
-            <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
-              <div>
-                <h2 className="font-display text-4xl md:text-5xl mb-4">
-                  {'Drop 01'}
-                </h2>
-
-                <div className="mb-4">
-                  <input
-                    type="text"
-                    placeholder="Search artworks, artists..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full md:w-96 bg-theme-bg border border-theme-border p-3 text-sm focus:border-theme-accent outline-none font-sans"
-                  />
-                </div>
-                {/* Selected Filter Chips */}
-                <div className="flex flex-wrap gap-2">
-                  {filters.medium && (
-                    <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">{filterLabelFor('medium', filters.medium)} <button onClick={() => removeFilterChip('medium')}>x</button></span>
-                  )}
-                  {filters.format && (
-                    <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">{filterLabelFor('format', filters.format)} <button onClick={() => removeFilterChip('format')}>x</button></span>
-                  )}
-                  {filters.valuation && (
-                    <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">{filterLabelFor('valuation', filters.valuation)} <button onClick={() => removeFilterChip('valuation')}>x</button></span>
-                  )}
-                  {filters.scale && (
-                    <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">{filterLabelFor('scale', filters.scale)} <button onClick={() => removeFilterChip('scale')}>x</button></span>
-                  )}
-                  {filters.availability && (
-                    <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">{filterLabelFor('availability', filters.availability)} <button onClick={() => removeFilterChip('availability')}>x</button></span>
-                  )}
-                  {(filters.medium || filters.format || filters.valuation || filters.scale || filters.availability) && (
-                    <button onClick={() => setFilters(initialCatalogFilters)} className="px-2 py-1 text-xs text-red-500 hover:underline">Clear All</button>
-                  )}
-                </div>
+        {currentView === 'custom_art' ? (
+          <CustomArtForm
+            user={
+              user
+                ? {
+                    id: user.id,
+                    email: user.primaryEmailAddress?.emailAddress ?? '',
+                    name:
+                      user.fullName ?? user.primaryEmailAddress?.emailAddress?.split('@')[0] ?? '',
+                  }
+                : null
+            }
+            getToken={getToken}
+            onBackToGallery={() => setCurrentView('gallery')}
+          />
+        ) : currentView === 'secondary_exchange' ||
+          currentView === 'optical_protocol' ||
+          currentView === 'b2b_staging' ||
+          currentView === 'private_vault' ? (
+          <PlaceholderPage page={currentView} onBackToGallery={() => setCurrentView('gallery')} />
+        ) : (
+          <>
+            {/* Hero Section */}
+            <section className="relative h-[85vh] flex items-center justify-center overflow-hidden">
+              <div className="absolute inset-0 z-0">
+                <img
+                  src="https://images.unsplash.com/photo-1513364776144-60967b0f800f?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80"
+                  alt="Art Studio"
+                  className="w-full h-full object-cover opacity-90"
+                />
+                {/* Subtle gradient overlay to ensure text legibility */}
+                <div
+                  className={`absolute inset-0 transition-colors duration-300 ${theme === 'dark' ? 'bg-black/60' : 'bg-black/40'}`}
+                ></div>
               </div>
-
-              <div className="flex items-center gap-4 text-sm font-sans uppercase tracking-widest text-theme-text/80">
+              <div className="relative z-10 text-center text-white px-6 max-w-4xl mx-auto">
+                <h1 className="font-display text-5xl md:text-7xl lg:text-8xl font-normal leading-tight mb-6 drop-shadow-lg">
+                  Art for the <br />
+                  <i className="font-serif italic text-theme-accent drop-shadow-md">curious</i>{' '}
+                  mind.
+                </h1>
+                <p className="text-lg md:text-xl font-light max-w-xl mx-auto mb-10 opacity-90 drop-shadow-md">
+                  Discover one-of-a-kind pieces from independent artists around the globe. Curated
+                  for spaces that tell a story.
+                </p>
                 <button
-                  onClick={() => setMobileFilterOpen(true)}
-                  className="lg:hidden flex items-center gap-2 border-b border-theme-border pb-1"
+                  onClick={() =>
+                    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                  className="bg-theme-accent hover:bg-white hover:text-black text-white px-8 py-4 text-sm uppercase tracking-widest transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-white/50"
                 >
-                  <Filter size={16} />
-                  <span className="opacity-70">Filters</span>
+                  Explore the Collection
                 </button>
-                <div className="flex items-center gap-2 border-b border-theme-border pb-1">
-                  <span className="opacity-70">Sort</span>
-                  <select
-                    value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value)}
-                    className="bg-transparent focus:outline-none cursor-pointer"
+              </div>
+            </section>
+
+            {/* Curator's Pick Section */}
+            <CuratorsPick artworks={artworks} onProductClick={handleProductClick} />
+
+            {/* Filter and Grid Section */}
+            <section id="catalog" className="max-w-7xl mx-auto px-6 py-24">
+              <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+                <div>
+                  <h2 className="font-display text-4xl md:text-5xl mb-4">{'Drop 01'}</h2>
+
+                  <div className="mb-4">
+                    <input
+                      type="text"
+                      placeholder="Search artworks, artists..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full md:w-96 bg-theme-bg border border-theme-border p-3 text-sm focus:border-theme-accent outline-none font-sans"
+                    />
+                  </div>
+                  {/* Selected Filter Chips */}
+                  <div className="flex flex-wrap gap-2">
+                    {filters.medium && (
+                      <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">
+                        {filterLabelFor('medium', filters.medium)}{' '}
+                        <button onClick={() => removeFilterChip('medium')}>x</button>
+                      </span>
+                    )}
+                    {filters.format && (
+                      <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">
+                        {filterLabelFor('format', filters.format)}{' '}
+                        <button onClick={() => removeFilterChip('format')}>x</button>
+                      </span>
+                    )}
+                    {filters.valuation && (
+                      <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">
+                        {filterLabelFor('valuation', filters.valuation)}{' '}
+                        <button onClick={() => removeFilterChip('valuation')}>x</button>
+                      </span>
+                    )}
+                    {filters.scale && (
+                      <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">
+                        {filterLabelFor('scale', filters.scale)}{' '}
+                        <button onClick={() => removeFilterChip('scale')}>x</button>
+                      </span>
+                    )}
+                    {filters.availability && (
+                      <span className="px-2 py-1 text-xs bg-theme-border rounded-full flex items-center gap-1">
+                        {filterLabelFor('availability', filters.availability)}{' '}
+                        <button onClick={() => removeFilterChip('availability')}>x</button>
+                      </span>
+                    )}
+                    {(filters.medium ||
+                      filters.format ||
+                      filters.valuation ||
+                      filters.scale ||
+                      filters.availability) && (
+                      <button
+                        onClick={() => setFilters(initialCatalogFilters)}
+                        className="px-2 py-1 text-xs text-red-500 hover:underline"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4 text-sm font-sans uppercase tracking-widest text-theme-text/80">
+                  <button
+                    onClick={() => setMobileFilterOpen(true)}
+                    className="lg:hidden flex items-center gap-2 border-b border-theme-border pb-1"
                   >
-                    <option value="newest" className="bg-theme-card">Newest</option>
-                    <option value="price_desc" className="bg-theme-card">Price: High to Low</option>
-                    <option value="price_asc" className="bg-theme-card">Price: Low to High</option>
-                  </select>
+                    <Filter size={16} />
+                    <span className="opacity-70">Filters</span>
+                  </button>
+                  <div className="flex items-center gap-2 border-b border-theme-border pb-1">
+                    <span className="opacity-70">Sort</span>
+                    <select
+                      value={sortOrder}
+                      onChange={(e) => setSortOrder(e.target.value)}
+                      className="bg-transparent focus:outline-none cursor-pointer"
+                    >
+                      <option value="newest" className="bg-theme-card">
+                        Newest
+                      </option>
+                      <option value="price_desc" className="bg-theme-card">
+                        Price: High to Low
+                      </option>
+                      <option value="price_asc" className="bg-theme-card">
+                        Price: Low to High
+                      </option>
+                    </select>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex flex-col lg:flex-row gap-12">
-              {/* Sidebar */}
-              <div className="hidden lg:block w-64 shrink-0">
-                <FilterSidebar filters={filters} setFilters={setFilters} />
-              </div>
+              <div className="flex flex-col lg:flex-row gap-12">
+                {/* Sidebar */}
+                <div className="hidden lg:block w-64 shrink-0">
+                  <FilterSidebar filters={filters} setFilters={setFilters} />
+                </div>
 
-              {/* Grid */}
-              <div className="flex-1">
-                <div className="columns-1 sm:columns-2 xl:columns-3 gap-8 space-y-8">
-                  {artworks.map((art) => {
-                    const isWishlisted = wishlist.includes(String(art.id));
-                    return (
-                      <div key={art.id} className="break-inside-avoid group cursor-pointer animate-fade-in">
+                {/* Grid */}
+                <div className="flex-1">
+                  <div className="columns-1 sm:columns-2 xl:columns-3 gap-8 space-y-8">
+                    {artworks.map((art) => {
+                      const isWishlisted = wishlist.includes(String(art.id));
+                      return (
                         <div
-                          className="relative w-full overflow-hidden bg-theme-card mb-4 rounded-sm border border-theme-border transition-colors duration-300 shadow-sm group-hover:shadow-md"
-                          onClick={() => handleProductClick(art)}
+                          key={art.id}
+                          className="break-inside-avoid group cursor-pointer animate-fade-in"
                         >
-                          <LiveActivityBadge productId={String(art.id)} />
+                          <div
+                            className="relative w-full overflow-hidden bg-theme-card mb-4 rounded-sm border border-theme-border transition-colors duration-300 shadow-sm group-hover:shadow-md"
+                            onClick={() => handleProductClick(art)}
+                          >
+                            <LiveActivityBadge productId={String(art.id)} />
 
-                          <img
-                            src={art.imageUrl ?? '/creativenooklogo.svg'}
-                            alt={`"${art.title}", an original artwork on Creative Nook.`}
-                            className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-105"
-                            loading="lazy"
-                          />
+                            <img
+                              src={art.imageUrl ?? '/creativenooklogo.svg'}
+                              alt={`"${art.title}", an original artwork on Creative Nook.`}
+                              className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-105"
+                              loading="lazy"
+                            />
 
-                          {/* Trust Badge overlaying the image slightly */}
-                          <div className="absolute top-3 right-3 bg-theme-bg/85 backdrop-blur-md text-theme-text rounded-full py-1.5 px-3 flex items-center gap-2 text-xs font-medium border border-theme-border/50 shadow-sm opacity-90 group-hover:opacity-100 transition-opacity">
-                            <span className="w-5 h-5 rounded-full bg-theme-accent text-white flex items-center justify-center text-[10px] font-bold">
-                              {(art.sellerName ?? 'A').charAt(0)}
-                            </span>
-                            <span>{(art.sellerName ?? 'Artist').split(' ')[0]}</span>
-                            <span className="text-theme-accent font-semibold flex items-center gap-0.5">
-                              <Star size={12} fill="currentColor" />
-                              {avgRating(art)}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex justify-between items-start mt-4 px-1">
-                          <div>
-                            <h3 onClick={() => handleProductClick(art)} className="font-display text-xl mb-1 group-hover:text-theme-accent transition-colors duration-300">{art.title}</h3>
-
-                            {/* Product Rating & Action */}
-                            <div className="flex items-center gap-3 text-sm text-theme-text/70 mt-1">
-                              <div className="flex items-center gap-1">
-                                <Star size={12} fill="currentColor" className="text-yellow-500" />
-                                <span className="text-xs">{avgRating(art)} ({art.ratingCount})</span>
-                              </div>
-                              <button
-                                onClick={(e) => { e.stopPropagation(); toggleWishlist(art.id); }}
-                                className="hover:text-theme-accent transition-colors"
-                              >
-                                <Heart size={14} fill={isWishlisted ? "currentColor" : "none"} className={isWishlisted ? "text-red-500" : ""} />
-                              </button>
+                            {/* Trust Badge overlaying the image slightly */}
+                            <div className="absolute top-3 right-3 bg-theme-bg/85 backdrop-blur-md text-theme-text rounded-full py-1.5 px-3 flex items-center gap-2 text-xs font-medium border border-theme-border/50 shadow-sm opacity-90 group-hover:opacity-100 transition-opacity">
+                              <span className="w-5 h-5 rounded-full bg-theme-accent text-white flex items-center justify-center text-[10px] font-bold">
+                                {(art.sellerName ?? 'A').charAt(0)}
+                              </span>
+                              <span>{(art.sellerName ?? 'Artist').split(' ')[0]}</span>
+                              <span className="text-theme-accent font-semibold flex items-center gap-0.5">
+                                <Star size={12} fill="currentColor" />
+                                {avgRating(art)}
+                              </span>
                             </div>
                           </div>
-                          <span className="font-medium font-sans text-theme-accent">{formatPaise(art.preGstPrice)}</span>
+
+                          <div className="flex justify-between items-start mt-4 px-1">
+                            <div>
+                              <h3
+                                onClick={() => handleProductClick(art)}
+                                className="font-display text-xl mb-1 group-hover:text-theme-accent transition-colors duration-300"
+                              >
+                                {art.title}
+                              </h3>
+
+                              {/* Product Rating & Action */}
+                              <div className="flex items-center gap-3 text-sm text-theme-text/70 mt-1">
+                                <div className="flex items-center gap-1">
+                                  <Star size={12} fill="currentColor" className="text-yellow-500" />
+                                  <span className="text-xs">
+                                    {avgRating(art)} ({art.ratingCount})
+                                  </span>
+                                </div>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleWishlist(art.id);
+                                  }}
+                                  className="hover:text-theme-accent transition-colors"
+                                >
+                                  <Heart
+                                    size={14}
+                                    fill={isWishlisted ? 'currentColor' : 'none'}
+                                    className={isWishlisted ? 'text-red-500' : ''}
+                                  />
+                                </button>
+                              </div>
+                            </div>
+                            <span className="font-medium font-sans text-theme-accent">
+                              {formatPaise(art.preGstPrice)}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                {loadingArtworks && (
-                  <div className="text-center py-24 opacity-60 text-sm uppercase tracking-widest animate-pulse">Curating the collection…</div>
-                )}
-                {!loadingArtworks && artworks.length === 0 && (
-                  <div className="text-center py-24">
-                    <p className="font-display text-2xl mb-2">No artworks found</p>
-                    <p className="text-sm opacity-70">Adjust your filters or search to discover more pieces.</p>
+                      );
+                    })}
                   </div>
-                )}
+                  {loadingArtworks && (
+                    <div className="text-center py-24 opacity-60 text-sm uppercase tracking-widest animate-pulse">
+                      Curating the collection…
+                    </div>
+                  )}
+                  {!loadingArtworks && artworks.length === 0 && (
+                    <div className="text-center py-24">
+                      <p className="font-display text-2xl mb-2">No artworks found</p>
+                      <p className="text-sm opacity-70">
+                        Adjust your filters or search to discover more pieces.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </section>
-        </>
-      )}
+            </section>
+          </>
+        )}
 
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        onAuthenticated={async () => {
-          setAuthModalOpen(false);
-          const token = await getToken();
-          try {
-            const data = await api.get<{ user: { role: string }; role: string }>('/api/me', token);
-            setUserRole(data.role === 'admin' ? 'admin' : data.user?.role === 'seller' ? 'seller' : 'buyer');
-          } catch { /* role falls back to buyer */ }
-          if (pendingCustomArt) {
-            setPendingCustomArt(false);
-            setCurrentView('custom_art');
-          }
-        }}
-      />
+        <Suspense fallback={null}>
+          <AuthModal
+            isOpen={authModalOpen}
+            onClose={() => setAuthModalOpen(false)}
+            onAuthenticated={async () => {
+              setAuthModalOpen(false);
+              const token = await getToken();
+              try {
+                const data = await api.get<{ user: { role: string }; role: string }>(
+                  '/api/me',
+                  token,
+                );
+                setUserRole(
+                  data.role === 'admin'
+                    ? 'admin'
+                    : data.user?.role === 'seller'
+                      ? 'seller'
+                      : 'buyer',
+                );
+              } catch {
+                /* role falls back to buyer */
+              }
+              if (pendingCustomArt) {
+                setPendingCustomArt(false);
+                setCurrentView('custom_art');
+              }
+            }}
+          />
+        </Suspense>
 
-      <CheckoutModal
-        isOpen={checkoutModalOpen}
-        onClose={() => setCheckoutModalOpen(false)}
-        cartItems={cartItems}
-        getToken={getToken}
-        userEmail={user?.primaryEmailAddress?.emailAddress ?? ''}
-        userName={user?.fullName ?? ''}
-        onSuccess={handleCheckoutSuccess}
-      />
-      <CartDrawer
-        isOpen={cartOpen}
-        onClose={() => setCartOpen(false)}
-        items={cartItems}
-        removeItem={removeFromCart}
-        onCheckout={handleCheckout}
-      />
+        <Suspense fallback={null}>
+          <CheckoutModal
+            isOpen={checkoutModalOpen}
+            onClose={() => setCheckoutModalOpen(false)}
+            cartItems={cartItems}
+            getToken={getToken}
+            userEmail={user?.primaryEmailAddress?.emailAddress ?? ''}
+            userName={user?.fullName ?? ''}
+            onSuccess={handleCheckoutSuccess}
+          />
+        </Suspense>
+        <Suspense fallback={null}>
+          <CartDrawer
+            isOpen={cartOpen}
+            onClose={() => setCartOpen(false)}
+            items={cartItems}
+            removeItem={removeFromCart}
+            onCheckout={handleCheckout}
+          />
+        </Suspense>
 
-      {selectedProduct && (
-        <ProductModal
-          product={selectedProduct}
-          reviews={selectedReviews}
-          isWishlisted={wishlist.includes(String(selectedProduct.id))}
-          onClose={() => setSelectedProduct(null)}
-          onSubmitReview={async () => {
-            const data = await api.get<{ artwork: Artwork; reviews: Review[] }>(`/api/artworks/${selectedProduct.id}`);
-            setSelectedReviews(data.reviews);
-          }}
-          onAddToCart={handleAddToCart}
-          onToggleWishlist={toggleWishlist}
-          getToken={getToken}
+        {selectedProduct && (
+          <Suspense fallback={null}>
+            <ProductModal
+              product={selectedProduct}
+              reviews={selectedReviews}
+              isWishlisted={wishlist.includes(String(selectedProduct.id))}
+              onClose={() => setSelectedProduct(null)}
+              onSubmitReview={async () => {
+                const data = await api.get<{ artwork: Artwork; reviews: Review[] }>(
+                  `/api/artworks/${selectedProduct.id}`,
+                );
+                setSelectedReviews(data.reviews);
+              }}
+              onAddToCart={handleAddToCart}
+              onToggleWishlist={toggleWishlist}
+              getToken={getToken}
+            />
+          </Suspense>
+        )}
+
+        <Suspense fallback={null}>
+          <SellerOnboarding
+            isOpen={sellerOnboardingOpen}
+            onClose={() => setSellerOnboardingOpen(false)}
+            getToken={getToken}
+            userName={user?.fullName ?? ''}
+            onSuccess={handleSellerSuccess}
+          />
+        </Suspense>
+
+        {studioOpen && (
+          <Suspense fallback={null}>
+            <MyStudio
+              getToken={getToken}
+              sellerProfile={sellerProfile}
+              onClose={() => setStudioOpen(false)}
+              onOpenProfile={() => {
+                setStudioOpen(false);
+                setProfileModalOpen(true);
+              }}
+            />
+          </Suspense>
+        )}
+
+        {buyerDashOpen && (
+          <Suspense fallback={null}>
+            <BuyerDashboard
+              getToken={getToken}
+              onClose={() => setBuyerDashOpen(false)}
+              onLogout={handleLogout}
+              onViewCertificate={(p) => setCertificatePurchase(p)}
+              onViewInvoice={(o) => setInvoiceOrder(o)}
+              onOpenProfile={() => {
+                setBuyerDashOpen(false);
+                setProfileModalOpen(true);
+              }}
+            />
+          </Suspense>
+        )}
+
+        {profileModalOpen && (
+          <ProfileModal
+            isOpen={profileModalOpen}
+            onClose={() => setProfileModalOpen(false)}
+            getToken={getToken}
+            userEmail={user?.primaryEmailAddress?.emailAddress ?? ''}
+            userName={user?.fullName ?? ''}
+            userRole={userRole}
+          />
+        )}
+
+        {adminOpen && (
+          <Suspense fallback={null}>
+            <AdminDashboard getToken={getToken} onClose={() => setAdminOpen(false)} />
+          </Suspense>
+        )}
+
+        {certificatePurchase && (
+          <CertificateModal
+            order={certificatePurchase}
+            onClose={() => setCertificatePurchase(null)}
+          />
+        )}
+
+        {invoiceOrder && (
+          <InvoiceModal order={invoiceOrder} onClose={() => setInvoiceOrder(null)} />
+        )}
+
+        <MobileFilterDrawer
+          isOpen={mobileFilterOpen}
+          onClose={() => setMobileFilterOpen(false)}
+          filters={filters}
+          setFilters={setFilters}
         />
-      )}
 
-      <SellerOnboarding
-        isOpen={sellerOnboardingOpen}
-        onClose={() => setSellerOnboardingOpen(false)}
-        getToken={getToken}
-        userName={user?.fullName ?? ''}
-        onSuccess={handleSellerSuccess}
-      />
-
-      {studioOpen && (
-        <MyStudio
-          getToken={getToken}
-          sellerProfile={sellerProfile}
-          onClose={() => setStudioOpen(false)}
-          onOpenProfile={() => {
-            setStudioOpen(false);
-            setProfileModalOpen(true);
-          }}
-        />
-      )}
-
-      {buyerDashOpen && (
-        <BuyerDashboard
-          getToken={getToken}
-          onClose={() => setBuyerDashOpen(false)}
-          onLogout={handleLogout}
-          onViewCertificate={(p) => setCertificatePurchase(p)}
-          onViewInvoice={(o) => setInvoiceOrder(o)}
-          onOpenProfile={() => {
-            setBuyerDashOpen(false);
-            setProfileModalOpen(true);
-          }}
-        />
-      )}
-
-      {profileModalOpen && (
-        <ProfileModal
-          isOpen={profileModalOpen}
-          onClose={() => setProfileModalOpen(false)}
-          getToken={getToken}
-          userEmail={user?.primaryEmailAddress?.emailAddress ?? ''}
-          userName={user?.fullName ?? ''}
+        <MobileDrawer
+          isOpen={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          isLoggedIn={isLoggedIn}
           userRole={userRole}
+          userEmail={user?.primaryEmailAddress?.emailAddress}
+          userName={user?.fullName || user?.primaryEmailAddress?.emailAddress?.split('@')[0]}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          currentView={currentView}
+          isActiveCustomArt={currentView === 'custom_art'}
+          onResetAll={handleResetAll}
+          onSelectPage={(page) => setCurrentView(page)}
+          onSelectCustomArt={() => {
+            if (!isLoggedIn) setLoginPromptOpen(true);
+            else setCurrentView('custom_art');
+          }}
+          onLogout={handleLogout}
+          onLoginClick={() => setAuthModalOpen(true)}
+          onAdminClick={() => setAdminOpen(true)}
+          onStudioClick={() => setStudioOpen(true)}
+          onCollectionClick={() => setBuyerDashOpen(true)}
+          onSellClick={() => setSellerOnboardingOpen(true)}
+          onProfileClick={() => setProfileModalOpen(true)}
         />
-      )}
-
-      {adminOpen && (
-        <AdminDashboard
-          getToken={getToken}
-          onClose={() => setAdminOpen(false)}
-        />
-      )}
-
-      {certificatePurchase && (
-        <CertificateModal
-          order={certificatePurchase}
-          onClose={() => setCertificatePurchase(null)}
-        />
-      )}
-
-      {invoiceOrder && (
-        <InvoiceModal
-          order={invoiceOrder}
-          onClose={() => setInvoiceOrder(null)}
-        />
-      )}
-
-      <MobileFilterDrawer
-        isOpen={mobileFilterOpen}
-        onClose={() => setMobileFilterOpen(false)}
-        filters={filters}
-        setFilters={setFilters}
-      />
-
-      <MobileDrawer
-        isOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        isLoggedIn={isLoggedIn}
-        userRole={userRole}
-        userEmail={user?.primaryEmailAddress?.emailAddress}
-        userName={user?.fullName || user?.primaryEmailAddress?.emailAddress?.split('@')[0]}
-        theme={theme}
-        toggleTheme={toggleTheme}
-        currentView={currentView}
-        isActiveCustomArt={currentView === 'custom_art'}
-        onResetAll={handleResetAll}
-        onSelectPage={(page) => setCurrentView(page)}
-        onSelectCustomArt={() => {
-          if (!isLoggedIn) setLoginPromptOpen(true);
-          else setCurrentView('custom_art');
-        }}
-        onLogout={handleLogout}
-        onLoginClick={() => setAuthModalOpen(true)}
-        onAdminClick={() => setAdminOpen(true)}
-        onStudioClick={() => setStudioOpen(true)}
-        onCollectionClick={() => setBuyerDashOpen(true)}
-        onSellClick={() => setSellerOnboardingOpen(true)}
-        onProfileClick={() => setProfileModalOpen(true)}
-      />
-
       </main>
 
       <Footer onPrivacyClick={() => setPrivacyOpen(true)} />

@@ -44,7 +44,7 @@ export async function syncUser(db: DB, identity: ClerkIdentity) {
     ? 'admin'
     : fresh?.role === 'admin'
       ? 'buyer'
-      : fresh?.role ?? 'buyer';
+      : (fresh?.role ?? 'buyer');
   return { user: fresh, role, isSuperAdmin };
 }
 

@@ -7,7 +7,10 @@ export type ReviewRow = typeof reviews.$inferSelect;
 export type ReviewInsert = typeof reviews.$inferInsert;
 
 /** Approved reviews for an artwork, newest first. */
-export async function listApprovedReviewsForArtwork(db: DB, artworkId: number): Promise<ReviewRow[]> {
+export async function listApprovedReviewsForArtwork(
+  db: DB,
+  artworkId: number,
+): Promise<ReviewRow[]> {
   return db
     .select(reviewColumns)
     .from(reviews)
@@ -67,6 +70,7 @@ export async function findReviewWithArtwork(
   return row ?? null;
 }
 
+/** Set a review's moderation status. */
 export async function updateReviewStatus(
   db: DB,
   id: number,

@@ -6,6 +6,7 @@ import { requireAuth } from '../auth';
 import { ok, parseOrThrow, readJson } from '../core/http';
 import { ForbiddenError, ValidationError } from '../core/errors';
 import * as checkout from '../domain/checkout';
+import { rateLimit } from '../middleware/rate-limit';
 import { verifyRazorpayWebhook } from '../services/razorpay';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -79,11 +80,20 @@ const shippingWebhookSchema = z.object({
 });
 
 /** Live pricing preview for the seller's earnings calculator. */
-app.post('/api/pricing/preview', async (c) => {
-  const db = initDb(c.env.DB);
-  const body = parseOrThrow(pricingPreviewSchema, await readJson(c));
-  return ok(c, await checkout.pricingPreview(db, c.env, body));
-});
+app.post(
+  '/api/pricing/preview',
+  rateLimit({
+    scope: 'pricing-preview',
+    limit: 120,
+    windowSeconds: 60,
+    key: (c) => c.req.header('cf-connecting-ip') ?? 'anonymous',
+  }),
+  async (c) => {
+    const db = initDb(c.env.DB);
+    const body = parseOrThrow(pricingPreviewSchema, await readJson(c));
+    return ok(c, await checkout.pricingPreview(db, c.env, body));
+  },
+);
 
 /** Server-recomputed quote for an artwork + Shiprocket estimate. */
 app.post('/api/checkout/quote', requireAuth, async (c) => {
@@ -93,16 +103,21 @@ app.post('/api/checkout/quote', requireAuth, async (c) => {
 });
 
 /** Create pending orders + ONE Razorpay order for the whole cart. */
-app.post('/api/razorpay/order', requireAuth, async (c) => {
-  const db = initDb(c.env.DB);
-  const body = parseOrThrow(razorpayOrderSchema, await readJson(c));
-  const rawKey = c.req.header('idempotency-key');
-  const idempotencyKey = rawKey
-    ? parseOrThrow(z.string().trim().min(1).max(200), rawKey)
-    : undefined;
-  const result = await checkout.createOrder(db, c.env, c.get('clerkId'), body, idempotencyKey);
-  return ok(c, result);
-});
+app.post(
+  '/api/razorpay/order',
+  requireAuth,
+  rateLimit({ scope: 'order-create', limit: 20, windowSeconds: 60, key: (c) => c.get('clerkId') }),
+  async (c) => {
+    const db = initDb(c.env.DB);
+    const body = parseOrThrow(razorpayOrderSchema, await readJson(c));
+    const rawKey = c.req.header('idempotency-key');
+    const idempotencyKey = rawKey
+      ? parseOrThrow(z.string().trim().min(1).max(200), rawKey)
+      : undefined;
+    const result = await checkout.createOrder(db, c.env, c.get('clerkId'), body, idempotencyKey);
+    return ok(c, result);
+  },
+);
 
 /** Client-side payment verification (UX confirmation; webhook is the authority). */
 app.post('/api/razorpay/verify', requireAuth, async (c) => {

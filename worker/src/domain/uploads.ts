@@ -28,7 +28,13 @@ function sniffImageType(bytes: Uint8Array): string | null {
   ) {
     return 'image/png';
   }
-  if (bytes.length >= 6 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) {
+  if (
+    bytes.length >= 6 &&
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38
+  ) {
     return 'image/gif';
   }
   if (
@@ -44,7 +50,13 @@ function sniffImageType(bytes: Uint8Array): string | null {
   ) {
     return 'image/webp';
   }
-  if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+  if (
+    bytes.length >= 12 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
     const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
     if (brand === 'avif' || brand === 'avis') return 'image/avif';
   }
@@ -81,7 +93,10 @@ export async function storeArtworkImage(
   }
   const sniffed = sniffImageType(new Uint8Array(input.data));
   if (!sniffed || sniffed !== contentType) {
-    throw new ValidationError('File content does not match its content type', 'INVALID_UPLOAD_TYPE');
+    throw new ValidationError(
+      'File content does not match its content type',
+      'INVALID_UPLOAD_TYPE',
+    );
   }
   const safe = input.filename.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'upload.jpg';
   const key = `artworks/${sellerId}/${Date.now()}-${safe}`;

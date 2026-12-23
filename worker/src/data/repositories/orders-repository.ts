@@ -1,6 +1,6 @@
-import { and, desc, eq, or } from 'drizzle-orm';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
 import type { DB } from '../../db/client';
-import { artworks, invoices, orders, payouts } from '../../db/schema';
+import { artworks, invoices, orders, payouts, sequences } from '../../db/schema';
 import { invoiceColumns, orderColumns, payoutColumns } from '../columns';
 
 export type OrderRow = typeof orders.$inferSelect;
@@ -19,8 +19,15 @@ export async function insertOrdersBatch(db: DB, rows: OrderInsert[]): Promise<Or
 }
 
 /** Orders belonging to a Razorpay order id. */
-export async function findOrdersByRazorpayOrderId(db: DB, razorpayOrderId: string): Promise<OrderRow[]> {
-  return db.select(orderColumns).from(orders).where(eq(orders.razorpayOrderId, razorpayOrderId)).all();
+export async function findOrdersByRazorpayOrderId(
+  db: DB,
+  razorpayOrderId: string,
+): Promise<OrderRow[]> {
+  return db
+    .select(orderColumns)
+    .from(orders)
+    .where(eq(orders.razorpayOrderId, razorpayOrderId))
+    .all();
 }
 
 /** Find one order by id. */
@@ -110,23 +117,34 @@ export async function applyOrderPaidBatch(
 /* ---------- invoices ---------- */
 
 export async function findInvoiceByOrderId(db: DB, orderId: number): Promise<InvoiceRow | null> {
-  const [row] = await db.select(invoiceColumns).from(invoices).where(eq(invoices.orderId, orderId)).limit(1);
+  const [row] = await db
+    .select(invoiceColumns)
+    .from(invoices)
+    .where(eq(invoices.orderId, orderId))
+    .limit(1);
   return row ?? null;
 }
 
-export async function latestInvoiceNo(db: DB): Promise<string | null> {
+/**
+ * Atomically increment the invoice counter for a financial year and return the
+ * new sequence value (single D1 upsert statement — safe under concurrency).
+ */
+export async function nextInvoiceSequence(db: DB, financialYear: number): Promise<number> {
+  const name = `invoice-${financialYear}`;
   const [row] = await db
-    .select({ invoiceNo: invoices.invoiceNo })
-    .from(invoices)
-    .orderBy(desc(invoices.id))
-    .limit(1);
-  return row?.invoiceNo ?? null;
+    .insert(sequences)
+    .values({ name, value: 1 })
+    .onConflictDoUpdate({ target: sequences.name, set: { value: sql`${sequences.value} + 1` } })
+    .returning({ value: sequences.value });
+  return row.value;
 }
 
+/** Insert a GST invoice row. */
 export async function insertInvoice(db: DB, values: InvoiceInsert): Promise<void> {
   await db.insert(invoices).values(values);
 }
 
+/** List all invoices, newest first (admin). */
 export async function listAllInvoices(db: DB): Promise<InvoiceRow[]> {
   return db.select(invoiceColumns).from(invoices).orderBy(desc(invoices.createdAt)).all();
 }
@@ -134,10 +152,15 @@ export async function listAllInvoices(db: DB): Promise<InvoiceRow[]> {
 /* ---------- payouts ---------- */
 
 export async function findPayoutByOrderId(db: DB, orderId: number): Promise<PayoutRow | null> {
-  const [row] = await db.select(payoutColumns).from(payouts).where(eq(payouts.orderId, orderId)).limit(1);
+  const [row] = await db
+    .select(payoutColumns)
+    .from(payouts)
+    .where(eq(payouts.orderId, orderId))
+    .limit(1);
   return row ?? null;
 }
 
+/** Seller payout ledger, newest first. */
 export async function listPayoutsBySeller(db: DB, sellerId: string): Promise<PayoutRow[]> {
   return db
     .select(payoutColumns)
@@ -147,16 +170,22 @@ export async function listPayoutsBySeller(db: DB, sellerId: string): Promise<Pay
     .all();
 }
 
+/** All payouts, newest first (admin). */
 export async function listAllPayouts(db: DB): Promise<PayoutRow[]> {
   return db.select(payoutColumns).from(payouts).orderBy(desc(payouts.createdAt)).all();
 }
 
+/** Mark a released payout as paid (manual settlement). */
 export async function markPayoutPaid(db: DB, id: number, paidAt: string): Promise<void> {
   await db.update(payouts).set({ status: 'paid', paidAt }).where(eq(payouts.id, id));
 }
 
 /** Release a held payout once the order is delivered. */
-export async function releaseHeldPayout(db: DB, orderId: number, releasedAt: string): Promise<void> {
+export async function releaseHeldPayout(
+  db: DB,
+  orderId: number,
+  releasedAt: string,
+): Promise<void> {
   await db
     .update(payouts)
     .set({ status: 'released', releasedAt })
