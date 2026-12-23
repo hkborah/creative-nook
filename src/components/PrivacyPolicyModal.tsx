@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React from 'react';
 import { X } from 'lucide-react';
 
@@ -6,8 +7,9 @@ interface PrivacyPolicyModalProps {
 }
 
 export default function PrivacyPolicyModal({ onClose }: PrivacyPolicyModalProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
       <div className="bg-theme-card border border-theme-border w-full max-w-3xl max-h-[90vh] flex flex-col relative shadow-2xl rounded-sm">
         <div className="flex items-center justify-between p-6 border-b border-theme-border flex-shrink-0">
           <h2 className="font-display text-2xl font-semibold">Privacy Policy</h2>

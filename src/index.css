@@ -1,4 +1,12 @@
 @import "tailwindcss";
+@import "@fontsource/inter/latin-300.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/playfair-display/latin-400.css";
+@import "@fontsource/playfair-display/latin-400-italic.css";
+@import "@fontsource/playfair-display/latin-600.css";
+@import "@fontsource/playfair-display/latin-700.css";
 
 @theme {
   --color-theme-bg: var(--bg-color);
@@ -69,3 +77,48 @@ body {
 
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 .hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+
+/* Accessibility: skip link + visible keyboard focus */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1000;
+  padding: 0.5rem 1rem;
+  background: var(--accent-color);
+  color: #fff;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: translateY(-200%);
+  transition: transform 0.2s ease;
+}
+.skip-link:focus { transform: translateY(0); }
+
+:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Lightbox zoom levels (replaces inline transform styles) */
+.lightbox-scale-100 { transform: scale(1); }
+.lightbox-scale-150 { transform: scale(1.5); }
+.lightbox-scale-200 { transform: scale(2); }
+.lightbox-scale-250 { transform: scale(2.5); }
+.lightbox-scale-300 { transform: scale(3); }
+.lightbox-scale-350 { transform: scale(3.5); }
+.lightbox-scale-400 { transform: scale(4); }
+.lightbox-transition { transition: transform 0.3s ease; }
+
+/* Fractional star rating fill (replaces inline width styles) */
+.rating-fill-0 { width: 0%; }
+.rating-fill-10 { width: 10%; }
+.rating-fill-20 { width: 20%; }
+.rating-fill-30 { width: 30%; }
+.rating-fill-40 { width: 40%; }
+.rating-fill-50 { width: 50%; }
+.rating-fill-60 { width: 60%; }
+.rating-fill-70 { width: 70%; }
+.rating-fill-80 { width: 80%; }
+.rating-fill-90 { width: 90%; }
+.rating-fill-100 { width: 100%; }

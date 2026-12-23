@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useEffect, useState } from 'react';
 import { X, Check } from 'lucide-react';
 import { api } from '../lib/api';
@@ -55,6 +56,7 @@ export default function ProfileModal({ isOpen, onClose, getToken, userEmail, use
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
+  const dialogRef = useModalA11y<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   const handleSave = async (e: React.FormEvent) => {
@@ -77,7 +79,7 @@ export default function ProfileModal({ isOpen, onClose, getToken, userEmail, use
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-theme-card border border-theme-border w-full max-w-lg relative p-8 shadow-2xl animate-fade-in rounded-sm max-h-[90vh] overflow-y-auto">
         <button
           onClick={onClose}

@@ -1,8 +1,24 @@
-import React, { useState } from 'react';
+import { useModalA11y } from '../lib/use-modal-a11y';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Truck, CreditCard, ShieldCheck, Check } from 'lucide-react';
 import { formatPaise } from '../../shared/pricing';
 import type { Artwork } from '../lib/types';
 import { api } from '../lib/api';
+import { logger } from '../lib/logger';
+
+interface RazorpayPaymentSuccess {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+interface RazorpayFailure {
+  error?: { description?: string };
+}
+interface RazorpayInstance {
+  on(event: 'payment.failed', handler: (response: RazorpayFailure) => void): void;
+  open(): void;
+}
+type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayInstance;
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -36,7 +52,13 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
   });
   const [paying, setPaying] = useState(false);
   const [success, setSuccess] = useState(false);
+  const idempotencyKey = useRef<string>(crypto.randomUUID());
 
+  useEffect(() => {
+    if (isOpen) idempotencyKey.current = crypto.randomUUID();
+  }, [isOpen]);
+
+  const dialogRef = useModalA11y<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   const subtotal = cartItems.reduce((sum, item) => sum + item.preGstPrice, 0);
@@ -69,7 +91,7 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
           state: formData.state,
           pincode: formData.zip,
         },
-      }, token);
+      }, token, { 'Idempotency-Key': idempotencyKey.current });
 
       const scriptLoaded = await loadScript('https://checkout.razorpay.com/v1/checkout.js');
       if (!scriptLoaded) {
@@ -84,7 +106,7 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
         name: 'Creative Nook',
         description: 'Purchase from Creative Nook',
         order_id: rzp.razorpayOrderId,
-        handler: async function (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) {
+        handler: async function (response: RazorpayPaymentSuccess) {
           try {
             await api.post('/api/razorpay/verify', {
               razorpay_order_id: response.razorpay_order_id,
@@ -94,7 +116,7 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
             setSuccess(true);
             setTimeout(onSuccess, 1600);
           } catch (err) {
-            console.error(err);
+            logger.error('Payment verification failed', err);
             alert('Error verifying payment. Please contact support with your payment reference.');
           }
         },
@@ -107,13 +129,18 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
         },
       };
 
-      const rzpInstance = new (window as any).Razorpay(options);
-      rzpInstance.on('payment.failed', function (response: any) {
-        alert(`Payment failed: ${response.error.description}`);
+      const RazorpayCtor = (window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay;
+      if (!RazorpayCtor) {
+        alert('Razorpay SDK failed to load. Are you online?');
+        return;
+      }
+      const rzpInstance = new RazorpayCtor(options);
+      rzpInstance.on('payment.failed', (response) => {
+        alert(`Payment failed: ${response.error?.description ?? 'Unknown error'}`);
       });
       rzpInstance.open();
     } catch (err) {
-      console.error(err);
+      logger.error('Checkout error', err);
       alert(`Checkout Error: ${err instanceof Error ? err.message : 'Something went wrong'}`);
     } finally {
       setPaying(false);
@@ -137,7 +164,7 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
   }
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-theme-card border border-theme-border w-full max-w-4xl relative shadow-2xl animate-fade-in rounded-sm flex flex-col md:flex-row overflow-hidden my-auto max-h-[90vh]">
         <button
           onClick={onClose}
@@ -233,7 +260,7 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, getToken, us
             {cartItems.map(item => (
               <div key={item.id} className="flex gap-3">
                 <div className="w-16 h-16 shrink-0 bg-theme-card border border-theme-border overflow-hidden">
-                  <img src={item.imageUrl ?? '/creativenooklogo.svg'} alt={item.title} className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={item.imageUrl ?? '/creativenooklogo.svg'} alt={item.title} className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-medium line-clamp-1">{item.title}</p>

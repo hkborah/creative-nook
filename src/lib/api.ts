@@ -34,9 +34,14 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export async function apiFetch<T = unknown>(
   path: string,
-  opts: { token?: string | null; method?: string; body?: unknown } = {},
+  opts: {
+    token?: string | null;
+    method?: string;
+    body?: unknown;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...(opts.headers ?? {}) };
   if (opts.token) headers['Authorization'] = `Bearer ${opts.token}`;
   let body: BodyInit | undefined;
   if (opts.body !== undefined) {
@@ -63,7 +68,8 @@ export async function apiFetch<T = unknown>(
 
 export const api = {
   get: <T>(path: string, token?: string | null) => apiFetch<T>(path, { token }),
-  post: <T>(path: string, body: unknown, token?: string | null) => apiFetch<T>(path, { token, method: 'POST', body }),
+  post: <T>(path: string, body: unknown, token?: string | null, headers?: Record<string, string>) =>
+    apiFetch<T>(path, { token, method: 'POST', body, headers }),
   put: <T>(path: string, body: unknown, token?: string | null) => apiFetch<T>(path, { token, method: 'PUT', body }),
   patch: <T>(path: string, body: unknown, token?: string | null) => apiFetch<T>(path, { token, method: 'PATCH', body }),
   del: <T>(path: string, token?: string | null) => apiFetch<T>(path, { token, method: 'DELETE' }),

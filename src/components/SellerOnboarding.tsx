@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useState } from 'react';
 import { X, Upload, ShieldCheck, CheckCircle2, ChevronRight, Briefcase, FileText } from 'lucide-react';
 import LegalTermsModal from './LegalTermsModal';
@@ -41,6 +42,7 @@ export default function SellerOnboarding({ isOpen, onClose, getToken, userName: 
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
 
+  const dialogRef = useModalA11y<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   const handlePanVerify = (e?: React.FormEvent) => {
@@ -143,7 +145,7 @@ export default function SellerOnboarding({ isOpen, onClose, getToken, userName: 
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-theme-card border border-theme-border w-full max-w-3xl relative shadow-2xl animate-fade-in flex flex-col md:flex-row overflow-hidden my-auto min-h-[500px]">
         <button 
           onClick={onClose}

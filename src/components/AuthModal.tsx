@@ -1,3 +1,5 @@
+import { logger } from '../lib/logger';
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useEffect, useState } from 'react';
 import { X, Mail, Lock, AlertCircle, Loader2, KeyRound, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { useAuth, useSignIn, useSignUp } from '@clerk/react';
@@ -40,6 +42,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, isSignedIn]);
 
+  const dialogRef = useModalA11y<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   const handleTabSwitch = (loginMode: boolean) => {
@@ -144,7 +147,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
         }
       }
     } catch (err) {
-      console.error('Auth error:', err);
+      logger.error('Auth error', err);
       setErrorMessage(friendly(err));
     } finally {
       setLoading(false);
@@ -184,7 +187,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
         }
       }
     } catch (err) {
-      console.error('Verification error:', err);
+      logger.error('Verification error', err);
       setErrorMessage(friendly(err));
     } finally {
       setLoading(false);
@@ -205,7 +208,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
         setLoading(false);
       }
     } catch (err) {
-      console.error(err);
+      logger.error('Auth flow error', err);
       setErrorMessage(friendly(err));
       setLoading(false);
     }
@@ -232,7 +235,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
       }
       setResetSent(true);
     } catch (err) {
-      console.error('Password reset error:', err);
+      logger.error('Password reset error', err);
       setErrorMessage(friendly(err));
     } finally {
       setResetLoading(false);
@@ -268,7 +271,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
         setErrorMessage({ text: 'Could not reset the password. Please try again.' });
       }
     } catch (err) {
-      console.error(err);
+      logger.error('Auth flow error', err);
       setErrorMessage(friendly(err));
     } finally {
       setResetLoading(false);
@@ -276,7 +279,7 @@ function AuthModalInner({ isOpen, onClose, onAuthenticated, initialMode = 'signi
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="bg-theme-card border border-theme-border w-full max-w-md relative p-6 sm:p-8 shadow-2xl animate-fade-in rounded-sm max-h-[95vh] overflow-y-auto">
         <button
           onClick={onClose}

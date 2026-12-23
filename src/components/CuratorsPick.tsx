@@ -68,7 +68,7 @@ export default function CuratorsPick({ artworks, onProductClick }: CuratorsPickP
               className="relative aspect-square lg:aspect-auto lg:h-[600px] overflow-hidden cursor-pointer"
               onClick={() => onProductClick(product)}
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={product.imageUrl ?? '/creativenooklogo.svg'}
                 alt={`"${product.title}", an original artwork on Creative Nook.`}
                 className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"

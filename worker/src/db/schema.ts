@@ -249,3 +249,16 @@ export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
   value: text('value').notNull(), // JSON-encoded
 });
+
+/** Idempotency replay cache for state-changing API calls (e.g. order creation). */
+export const idempotencyKeys = sqliteTable(
+  'idempotency_keys',
+  {
+    key: text('key').primaryKey(),
+    userId: text('user_id').notNull(),
+    scope: text('scope').notNull(),
+    responseJson: text('response_json').notNull(),
+    createdAt: text('created_at').notNull().default(sql`(datetime('now'))`),
+  },
+  (t) => [index('idempotency_user_idx').on(t.userId)],
+);

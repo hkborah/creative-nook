@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useEffect, useState } from 'react';
 import { X, ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api';
@@ -11,6 +12,7 @@ interface CertificateModalProps {
 }
 
 export default function CertificateModal({ order, onClose }: CertificateModalProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   const [artwork, setArtwork] = useState<Artwork | null>(null);
   const [tab, setTab] = useState<'coa' | 'sale'>('coa');
 
@@ -33,7 +35,7 @@ export default function CertificateModal({ order, onClose }: CertificateModalPro
     'Keep away from direct sunlight and moisture. Dust gently with a soft dry cloth. Avoid hanging near heat sources or air-conditioning vents.';
 
   return (
-    <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[220] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-theme-card border border-theme-border w-full max-w-3xl relative shadow-2xl rounded-sm animate-fade-in max-h-[92vh] overflow-y-auto">
         <button onClick={onClose} className="absolute top-4 right-4 z-10 text-theme-text/70 hover:text-theme-text p-1 bg-theme-bg/50 rounded-full backdrop-blur-md">
           <X size={20} />
@@ -66,7 +68,7 @@ export default function CertificateModal({ order, onClose }: CertificateModalPro
 
               <div className="flex gap-6 mb-8">
                 <div className="w-1/3 shrink-0">
-                  <img src={artwork?.imageUrl ?? order.artworkImage ?? ''} alt={order.artworkTitle ?? ''} className="w-full aspect-square object-cover border border-theme-border" />
+                  <img loading="lazy" decoding="async" src={artwork?.imageUrl ?? order.artworkImage ?? ''} alt={order.artworkTitle ?? ''} className="w-full aspect-square object-cover border border-theme-border" />
                 </div>
                 <div className="flex-1 grid grid-cols-1 gap-4 text-sm">
                   <div>

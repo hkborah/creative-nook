@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React from 'react';
 import { X, ShoppingBag, CreditCard } from 'lucide-react';
 import { formatPaise } from '../../shared/pricing';
@@ -12,6 +13,7 @@ interface CartDrawerProps {
 }
 
 export default function CartDrawer({ isOpen, onClose, items, removeItem, onCheckout }: CartDrawerProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   const subtotal = items.reduce((sum, item) => sum + item.preGstPrice, 0);
@@ -19,7 +21,7 @@ export default function CartDrawer({ isOpen, onClose, items, removeItem, onCheck
   return (
     <>
       <div className="fixed inset-0 z-[150] bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="fixed inset-y-0 right-0 z-[160] w-full max-w-md bg-theme-bg border-l border-theme-border flex flex-col shadow-2xl animate-slide-in-right">
+      <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-y-0 right-0 z-[160] w-full max-w-md bg-theme-bg border-l border-theme-border flex flex-col shadow-2xl animate-slide-in-right">
 
         <div className="flex items-center justify-between p-6 border-b border-theme-border">
           <h2 className="font-display text-2xl flex items-center gap-2">
@@ -42,7 +44,7 @@ export default function CartDrawer({ isOpen, onClose, items, removeItem, onCheck
           ) : (
             items.map((item) => (
               <div key={item.id} className="flex gap-4 pb-6 border-b border-theme-border last:border-0">
-                <img src={item.imageUrl ?? '/creativenooklogo.svg'} alt={item.title} className="w-24 h-24 object-cover border border-theme-border" />
+                <img loading="lazy" decoding="async" src={item.imageUrl ?? '/creativenooklogo.svg'} alt={item.title} className="w-24 h-24 object-cover border border-theme-border" />
                 <div className="flex-1 flex flex-col">
                   <div className="flex justify-between items-start">
                     <div>

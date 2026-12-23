@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React from 'react';
 import { X, Sun, Moon, LogOut, User, LayoutDashboard, Crown, Palette } from 'lucide-react';
 import type { PageView } from '../App';
@@ -39,6 +40,7 @@ export default function MobileDrawer({
   onSelectCustomArt, onLogout, onLoginClick, onAdminClick, onStudioClick,
   onCollectionClick, onSellClick, onProfileClick
 }: MobileDrawerProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(isOpen, onClose);
   return (
     <>
       {/* Backdrop */}
@@ -51,6 +53,10 @@ export default function MobileDrawer({
 
       {/* Drawer */}
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         className={`fixed top-0 left-0 bottom-0 w-4/5 max-w-sm bg-theme-card border-r border-theme-border shadow-2xl z-[101] flex flex-col md:hidden transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         {/* Header / Profile section */}

@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React from 'react';
 import { X } from 'lucide-react';
 
@@ -7,6 +8,7 @@ interface LegalTermsModalProps {
 }
 
 export default function LegalTermsModal({ type, onClose }: LegalTermsModalProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   let title = '';
   let content = null;
 
@@ -200,7 +202,7 @@ export default function LegalTermsModal({ type, onClose }: LegalTermsModalProps)
   }
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
       <div className="bg-white border border-gray-200 w-full max-w-3xl relative shadow-2xl flex flex-col max-h-[90vh]">
         <div className="flex items-center justify-between border-b border-gray-200 p-6 bg-gray-50 shrink-0">
           <h2 className="font-bold text-sm uppercase tracking-widest">{title}</h2>

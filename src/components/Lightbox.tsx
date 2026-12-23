@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useState } from 'react';
 import { X, ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 
@@ -8,13 +9,15 @@ interface LightboxProps {
 }
 
 export default function Lightbox({ image, alt, onClose }: LightboxProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   const [scale, setScale] = useState(1);
 
   const handleZoomIn = () => setScale(prev => Math.min(prev + 0.5, 4));
   const handleZoomOut = () => setScale(prev => Math.max(prev - 0.5, 1));
+  const scaleClass = `lightbox-scale-${Math.round(scale * 100)}`;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95 backdrop-blur-lg">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95 backdrop-blur-lg">
       <button 
         onClick={onClose}
         className="absolute top-6 right-6 z-10 text-white/70 hover:text-white transition-colors"
@@ -33,11 +36,10 @@ export default function Lightbox({ image, alt, onClose }: LightboxProps) {
       </div>
 
       <div className="w-full h-full overflow-auto flex items-center justify-center cursor-zoom-in" onClick={handleZoomIn}>
-        <img 
+        <img loading="lazy" decoding="async" 
           src={image} 
           alt={alt}
-          style={{ transform: `scale(${scale})`, transition: scale === 1 ? 'transform 0.3s ease' : 'none' }}
-          className="max-w-full max-h-full object-contain cursor-move"
+          className={`${scaleClass} ${scale === 1 ? 'lightbox-transition' : ''} max-w-full max-h-full object-contain cursor-move`}
           onClick={(e) => e.stopPropagation()}
         />
       </div>

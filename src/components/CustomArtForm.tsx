@@ -1,3 +1,4 @@
+import { logger } from '../lib/logger';
 import React, { useState, useEffect } from 'react';
 import { Check } from 'lucide-react';
 import { compressImage } from '../lib/imageUtils';
@@ -48,7 +49,7 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
         try {
           imageBase64 = await compressImage(formData.image);
         } catch (err) {
-          console.error("Image compression failed", err);
+          logger.error('Image compression failed', err);
         }
       }
 
@@ -69,13 +70,13 @@ export default function CustomArtForm({ user, getToken, onBackToGallery }: Custo
         const token = await getToken();
         await api.post('/api/custom-requests', requestData, token);
       } catch (dbErr) {
-        console.log("Database save failed, but saved locally.", dbErr);
+        logger.warn('Database save failed; saved locally', dbErr);
       }
       
       setSuccessId(requestNum);
       
     } catch (err) {
-      console.error(err);
+      logger.error('Custom art request failed', err);
       alert("Failed to submit request.");
     } finally {
       setIsSubmitting(false);

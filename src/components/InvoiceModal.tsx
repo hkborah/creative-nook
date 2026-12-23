@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React from 'react';
 import { X, Download } from 'lucide-react';
 import { formatPaise } from '../../shared/pricing';
@@ -9,6 +10,7 @@ interface InvoiceModalProps {
 }
 
 export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   const invoice = order.invoice ?? null;
   const sellerName = (order as Order & { sellerName?: string }).sellerName ?? 'Artist';
   const gstPct = ((order.gstRateBps / 100).toFixed(order.gstRateBps % 100 === 0 ? 0 : 1));
@@ -17,7 +19,7 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
   const gstin = invoice?.sellerGstin ?? '—';
 
   return (
-    <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[220] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-theme-card border border-theme-border w-full max-w-2xl relative shadow-2xl rounded-sm animate-fade-in max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between p-4 border-b border-theme-border sticky top-0 bg-theme-card z-10">
           <h2 className="font-display text-2xl">Tax Invoice</h2>

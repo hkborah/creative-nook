@@ -1,3 +1,5 @@
+import { logger } from '../lib/logger';
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useCallback, useEffect, useState } from 'react';
 import { X, Crown } from 'lucide-react';
 import { api } from '../lib/api';
@@ -44,6 +46,7 @@ interface CustomRequest {
 }
 
 export default function AdminDashboard({ getToken, onClose }: AdminDashboardProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   const [tab, setTab] = useState<Tab>('overview');
   const [stats, setStats] = useState<Record<string, number>>({});
   const [orders, setOrders] = useState<Order[]>([]);
@@ -82,7 +85,7 @@ export default function AdminDashboard({ getToken, onClose }: AdminDashboardProp
       setRequests(reqs.requests);
       setSettings(setts.settings);
     } catch (err) {
-      console.error(err);
+      logger.error('Admin data load failed', err);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getToken]);
@@ -137,7 +140,7 @@ export default function AdminDashboard({ getToken, onClose }: AdminDashboardProp
   const td = 'py-3 pr-4 text-sm';
 
   return (
-    <div className="fixed inset-0 z-[190] bg-theme-bg overflow-y-auto animate-fade-in">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[190] bg-theme-bg overflow-y-auto animate-fade-in">
       <div className="sticky top-0 z-10 bg-theme-bg/90 backdrop-blur-md border-b border-theme-border">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -236,7 +239,7 @@ export default function AdminDashboard({ getToken, onClose }: AdminDashboardProp
           <div className="space-y-4">
             {artworks.map((a) => (
               <div key={a.id} className="border border-theme-border bg-theme-card p-5 flex items-center gap-4">
-                <img src={a.imageUrl ?? '/creativenooklogo.svg'} alt={a.title} className="w-14 h-14 object-cover border border-theme-border" />
+                <img loading="lazy" decoding="async" src={a.imageUrl ?? '/creativenooklogo.svg'} alt={a.title} className="w-14 h-14 object-cover border border-theme-border" />
                 <div className="flex-1 min-w-0">
                   <p className="font-display truncate">{a.title}</p>
                   <p className="text-xs opacity-70 truncate">{a.sku} · {a.mediumTier} · {formatPaise(a.preGstPrice)} + GST</p>

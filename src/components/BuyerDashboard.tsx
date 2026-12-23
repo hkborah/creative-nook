@@ -1,3 +1,5 @@
+import { logger } from '../lib/logger';
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useCallback, useEffect, useState } from 'react';
 import { X, LogOut, User, Star, Truck, FileText, Award } from 'lucide-react';
 import { api } from '../lib/api';
@@ -23,6 +25,7 @@ const STEPS = [
 const STATUS_ORDER = ['ordered', 'processing', 'shipped', 'delivered'];
 
 export default function BuyerDashboard({ getToken, onClose, onLogout, onViewCertificate, onViewInvoice, onOpenProfile }: BuyerDashboardProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'progress' | 'delivered'>('all');
@@ -35,7 +38,7 @@ export default function BuyerDashboard({ getToken, onClose, onLogout, onViewCert
       const data = await api.get<{ orders: Order[] }>('/api/orders', token);
       setOrders(data.orders);
     } catch (err) {
-      console.error(err);
+      logger.error('Failed to load buyer dashboard', err);
     } finally {
       setLoading(false);
     }
@@ -58,7 +61,7 @@ export default function BuyerDashboard({ getToken, onClose, onLogout, onViewCert
   });
 
   return (
-    <div className="fixed inset-0 z-[170] bg-theme-bg overflow-y-auto animate-fade-in">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[170] bg-theme-bg overflow-y-auto animate-fade-in">
       <div className="sticky top-0 z-10 bg-theme-bg/90 backdrop-blur-md border-b border-theme-border">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -113,7 +116,7 @@ export default function BuyerDashboard({ getToken, onClose, onLogout, onViewCert
             return (
               <div key={o.id} className="border border-theme-border bg-theme-card shadow-sm">
                 <div className="flex items-center gap-4 p-5">
-                  <img src={o.artworkImage ?? '/creativenooklogo.svg'} alt={o.artworkTitle ?? ''} className="w-16 h-16 object-cover border border-theme-border" />
+                  <img loading="lazy" decoding="async" src={o.artworkImage ?? '/creativenooklogo.svg'} alt={o.artworkTitle ?? ''} className="w-16 h-16 object-cover border border-theme-border" />
                   <div className="flex-1 min-w-0">
                     <p className="font-display text-xl truncate">{o.artworkTitle}</p>
                     <p className="text-xs opacity-70 truncate">Tx: {o.razorpayPaymentId ?? o.orderNo} · {o.createdAt?.slice(0, 10)}</p>

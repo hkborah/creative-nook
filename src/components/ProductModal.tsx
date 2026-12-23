@@ -1,3 +1,4 @@
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useEffect, useState } from 'react';
 import { X, Star, MessageCircle, Heart, ShieldCheck, Ruler, Palette, Truck, Maximize2, Shield, FileText, Layers } from 'lucide-react';
 import Lightbox from './Lightbox';
@@ -70,6 +71,7 @@ const ShippingEstimator = () => {
 };
 
 export default function ProductModal({ product, reviews, isWishlisted, onClose, onSubmitReview, onAddToCart, onToggleWishlist, getToken }: ProductModalProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   const [hoveredStar, setHoveredStar] = useState(0);
   const [selectedStar, setSelectedStar] = useState(0);
   const [reviewerName, setReviewerName] = useState('');
@@ -109,6 +111,7 @@ export default function ProductModal({ product, reviews, isWishlisted, onClose, 
   }, [product, sellerName, tier]);
 
   const avgRating = product.ratingCount > 0 ? (product.rating / 10).toFixed(1) : '0.0';
+  const ratingPercent = Math.round((Number(avgRating) / 5) * 10) * 10;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,7 +143,7 @@ export default function ProductModal({ product, reviews, isWishlisted, onClose, 
 
   return (
     <>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+      <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
         <div className="bg-theme-card border border-theme-border max-w-6xl w-full shadow-2xl relative my-auto rounded-sm overflow-hidden flex flex-col max-h-[95vh] animate-fade-in">
           <button
             onClick={onClose}
@@ -151,7 +154,7 @@ export default function ProductModal({ product, reviews, isWishlisted, onClose, 
 
           {/* Top: Large Image with Lightbox Trigger */}
           <div className="relative h-64 sm:h-80 md:h-[50vh] w-full shrink-0 bg-theme-bg group">
-            <img
+            <img loading="lazy" decoding="async"
               src={product.imageUrl ?? '/creativenooklogo.svg'}
               alt={`"${product.title}", an original ${tier?.label ?? 'artwork'} by ${sellerName}.`}
               className="w-full h-full object-cover"
@@ -191,7 +194,7 @@ export default function ProductModal({ product, reviews, isWishlisted, onClose, 
                     <div className="flex">
                       {[1,2,3,4,5].map(i => <Star key={i} size={16} fill="currentColor" />)}
                     </div>
-                    <div className="absolute top-0 left-0 overflow-hidden text-yellow-500 flex" style={{ width: `calc(${avgRating} / 5 * 100%)` }}>
+                    <div className={`rating-fill-${ratingPercent} absolute top-0 left-0 overflow-hidden text-yellow-500 flex`}>
                       {[1,2,3,4,5].map(i => <Star key={i} size={16} fill="currentColor" />)}
                     </div>
                   </div>
@@ -420,7 +423,7 @@ export default function ProductModal({ product, reviews, isWishlisted, onClose, 
 
           <div className="flex gap-10 mb-10">
             <div className="w-1/2 aspect-square">
-              <img src={product.imageUrl ?? ''} alt={product.title} className="w-full h-full object-cover border border-gray-200 shadow-sm" />
+              <img loading="lazy" decoding="async" src={product.imageUrl ?? ''} alt={product.title} className="w-full h-full object-cover border border-gray-200 shadow-sm" />
             </div>
             <div className="w-1/2 flex flex-col justify-center">
               <h2 className="font-serif text-4xl mb-3 text-black">{product.title}</h2>

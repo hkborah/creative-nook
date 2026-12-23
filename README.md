@@ -105,6 +105,9 @@ share one origin.
 - **Shiprocket** → `https://<domain>/api/shipping/webhook?token=<SHIPROCKET_WEBHOOK_TOKEN>` —
   tracking events; `current_status: 7` (delivered) releases the held payout.
 
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the module map, data flow and decision log, and
+[`API.md`](API.md) for the endpoint reference.
+
 ## Structure
 
 ```

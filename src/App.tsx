@@ -22,6 +22,8 @@ import AdminDashboard from './components/AdminDashboard';
 import ProfileModal from './components/ProfileModal';
 import PlaceholderPage from './components/PlaceholderPage';
 import { api } from './lib/api';
+import { logger } from './lib/logger';
+import { useModalA11y } from './lib/use-modal-a11y';
 import { formatPaise } from '../shared/pricing';
 import type { Artwork, Order, Review, SellerProfile } from './lib/types';
 
@@ -174,10 +176,12 @@ export default function App() {
       if (filters.availability) params.set('availability', filters.availability);
       if (searchQuery) params.set('q', searchQuery);
       params.set('sort', sortOrder);
+      params.set('page', '1');
+      params.set('limit', '100');
       const data = await api.get<{ artworks: Artwork[] }>(`/api/artworks?${params.toString()}`);
       setArtworks(data.artworks);
     } catch (err) {
-      console.error('Failed to fetch artworks:', err);
+      logger.error('Failed to fetch artworks', err);
     } finally {
       setLoadingArtworks(false);
     }
@@ -275,10 +279,13 @@ export default function App() {
   const avgRating = (a: Artwork) => (a.ratingCount > 0 ? (a.rating / 10).toFixed(1) : '0.0');
 
   // Avoid hydration mismatch flash
+  const loginPromptRef = useModalA11y<HTMLDivElement>(loginPromptOpen, () => setLoginPromptOpen(false));
+
   if (!mounted) return null;
 
   return (
     <div className="min-h-screen font-sans selection:bg-theme-accent selection:text-white transition-colors duration-300">
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       {/* Sticky Header */}
       <header className="sticky top-0 z-50 bg-theme-bg/80 backdrop-blur-md border-b border-theme-border transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
@@ -287,7 +294,7 @@ export default function App() {
               <Menu size={24} />
             </button>
             <button onClick={handleResetAll} className="group flex items-center gap-3 font-display font-semibold text-lg sm:text-2xl tracking-tight text-left hover:opacity-90 transition-all duration-300 hover:-translate-y-0.5">
-              <img src="/creativenooklogo.svg" alt="Creative Nook Logo" className="h-8 w-8 sm:h-10 sm:w-10 min-w-[32px] sm:min-w-[40px] flex-shrink-0 object-contain rounded-sm transition-transform duration-300 group-hover:scale-105 group-hover:shadow-sm" style={{ width: '100%', height: '100%', maxWidth: '40px', maxHeight: '40px' }} />
+              <img src="/creativenooklogo.svg" alt="Creative Nook Logo" className="h-8 w-8 sm:h-10 sm:w-10 min-w-[32px] sm:min-w-[40px] flex-shrink-0 object-contain rounded-sm transition-transform duration-300 group-hover:scale-105 group-hover:shadow-sm" />
               Creative Nook
             </button>
           </div>
@@ -392,9 +399,11 @@ export default function App() {
         </div>
       </header>
 
+      <main id="main-content">
+
       {/* CUSTOM ART PROMPT MODAL */}
       {loginPromptOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+        <div ref={loginPromptRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
           <div className="bg-theme-card border border-theme-border w-full max-w-md p-8 shadow-2xl rounded-sm text-center relative">
             <button
               onClick={() => setLoginPromptOpen(false)}
@@ -761,6 +770,8 @@ export default function App() {
         onSellClick={() => setSellerOnboardingOpen(true)}
         onProfileClick={() => setProfileModalOpen(true)}
       />
+
+      </main>
 
       <Footer onPrivacyClick={() => setPrivacyOpen(true)} />
       {privacyOpen && <PrivacyPolicyModal onClose={() => setPrivacyOpen(false)} />}

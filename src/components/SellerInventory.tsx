@@ -260,7 +260,7 @@ export default function SellerInventory({ getToken, artworks, onChanged }: Selle
                 className="border border-dashed border-theme-border p-6 text-center cursor-pointer hover:border-theme-accent transition-colors min-h-[140px] flex flex-col items-center justify-center"
               >
                 {form.imageUrl ? (
-                  <img src={form.imageUrl} alt="Artwork preview" className="max-h-32 mb-2 border border-theme-border" />
+                  <img loading="lazy" decoding="async" src={form.imageUrl} alt="Artwork preview" className="max-h-32 mb-2 border border-theme-border" />
                 ) : (
                   <Upload size={24} className="opacity-40 mb-2" />
                 )}
@@ -275,7 +275,7 @@ export default function SellerInventory({ getToken, artworks, onChanged }: Selle
                 className="border border-dashed border-theme-border p-6 text-center cursor-pointer hover:border-theme-accent transition-colors min-h-[140px] flex flex-col items-center justify-center"
               >
                 {form.versoScanUrl ? (
-                  <img src={form.versoScanUrl} alt="Verso preview" className="max-h-32 mb-2 border border-theme-border" />
+                  <img loading="lazy" decoding="async" src={form.versoScanUrl} alt="Verso preview" className="max-h-32 mb-2 border border-theme-border" />
                 ) : (
                   <Upload size={24} className="opacity-40 mb-2" />
                 )}
@@ -457,7 +457,7 @@ export default function SellerInventory({ getToken, artworks, onChanged }: Selle
           <div className="space-y-3">
             {artworks.map((art) => (
               <div key={art.id} className="flex items-center gap-4 border border-theme-border bg-theme-card p-4">
-                <img src={art.imageUrl ?? '/creativenooklogo.svg'} alt={art.title} className="w-16 h-16 object-cover border border-theme-border" />
+                <img loading="lazy" decoding="async" src={art.imageUrl ?? '/creativenooklogo.svg'} alt={art.title} className="w-16 h-16 object-cover border border-theme-border" />
                 <div className="flex-1 min-w-0">
                   <p className="font-display text-lg truncate">{art.title}</p>
                   <p className="text-xs opacity-70 truncate">

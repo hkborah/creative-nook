@@ -1,3 +1,5 @@
+import { logger } from '../lib/logger';
+import { useModalA11y } from '../lib/use-modal-a11y';
 import React, { useCallback, useEffect, useState } from 'react';
 import { X, Star, CheckCircle2, XCircle } from 'lucide-react';
 import { api } from '../lib/api';
@@ -15,6 +17,7 @@ interface MyStudioProps {
 type Tab = 'dashboard' | 'inventory' | 'reviews' | 'finance';
 
 export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfile }: MyStudioProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(true, onClose);
   const [tab, setTab] = useState<Tab>('dashboard');
   const [artworks, setArtworks] = useState<Artwork[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -37,7 +40,7 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
       setPayouts(pays.payouts);
       setReviews(revs.reviews);
     } catch (err) {
-      console.error(err);
+      logger.error('Studio data load failed', err);
     } finally {
       setLoading(false);
     }
@@ -70,7 +73,7 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
   ];
 
   return (
-    <div className="fixed inset-0 z-[180] bg-theme-bg overflow-y-auto animate-fade-in">
+    <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="fixed inset-0 z-[180] bg-theme-bg overflow-y-auto animate-fade-in">
       <div className="sticky top-0 z-10 bg-theme-bg/90 backdrop-blur-md border-b border-theme-border">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div>
@@ -135,7 +138,7 @@ export default function MyStudio({ getToken, sellerProfile, onClose, onOpenProfi
                     <div className="space-y-3">
                       {soldOrders.slice(0, 5).map((o) => (
                         <div key={o.id} className="flex items-center gap-4 border border-theme-border bg-theme-card p-4">
-                          <img src={o.artworkImage ?? '/creativenooklogo.svg'} alt={o.artworkTitle ?? ''} className="w-14 h-14 object-cover border border-theme-border" />
+                          <img loading="lazy" decoding="async" src={o.artworkImage ?? '/creativenooklogo.svg'} alt={o.artworkTitle ?? ''} className="w-14 h-14 object-cover border border-theme-border" />
                           <div className="flex-1 min-w-0">
                             <p className="font-display truncate">{o.artworkTitle}</p>
                             <p className="text-xs opacity-70">{o.orderNo} · {o.createdAt?.slice(0, 10)}</p>
