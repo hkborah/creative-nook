@@ -8,6 +8,8 @@ import {
   ChevronRight,
   Briefcase,
   FileText,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import LegalTermsModal from './LegalTermsModal';
 import { api } from '../lib/api';
@@ -49,6 +51,9 @@ export default function SellerOnboarding({
     ifsc: '',
   });
 
+  const [confirmAccountNumber, setConfirmAccountNumber] = useState('');
+  const [showAccountNumber, setShowAccountNumber] = useState(false);
+  const [showConfirmAccountNumber, setShowConfirmAccountNumber] = useState(false);
   const [panState, setPanState] = useState<'idle' | 'verified'>('idle');
   const [nameMatchVerified, setNameMatchVerified] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -137,6 +142,14 @@ export default function SellerOnboarding({
     }
     if (!formData.accountNumber.trim() || formData.accountNumber.trim().length < 6) {
       setStepError('Please enter a valid Bank Account Number (minimum 6 digits).');
+      return;
+    }
+    if (!confirmAccountNumber.trim()) {
+      setStepError('Please re-enter your Bank Account Number to confirm.');
+      return;
+    }
+    if (confirmAccountNumber.trim() !== formData.accountNumber.trim()) {
+      setStepError('Bank Account Numbers do not match. Please re-enter to confirm.');
       return;
     }
     if (!formData.ifsc.trim() || formData.ifsc.trim().length !== 11) {
@@ -628,51 +641,129 @@ export default function SellerOnboarding({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
+                  <label
+                    htmlFor="accountNumber"
+                    className="block text-xs uppercase tracking-wider mb-2 opacity-70"
+                  >
                     Account Number *
                   </label>
-                  <input
-                    type="password"
-                    value={formData.accountNumber}
-                    onChange={(e) => {
-                      setStepError(null);
-                      setFormData({
-                        ...formData,
-                        accountNumber: e.target.value.replace(/\D/g, ''),
-                      });
-                    }}
-                    placeholder="Bank Account Number"
-                    className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors font-mono"
-                  />
+                  <div className="relative">
+                    <input
+                      id="accountNumber"
+                      type={showAccountNumber ? 'text' : 'password'}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={formData.accountNumber}
+                      onChange={(e) => {
+                        setStepError(null);
+                        setFormData({
+                          ...formData,
+                          accountNumber: e.target.value.replace(/\D/g, ''),
+                        });
+                      }}
+                      placeholder="Bank Account Number"
+                      className="w-full bg-transparent border border-theme-border p-3 pr-12 text-sm focus:border-theme-accent focus:outline-none transition-colors font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAccountNumber((v) => !v)}
+                      aria-label={showAccountNumber ? 'Hide account number' : 'Show account number'}
+                      aria-pressed={showAccountNumber}
+                      title={showAccountNumber ? 'Hide account number' : 'Show account number'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-theme-text/60 hover:text-theme-text transition-colors"
+                    >
+                      {showAccountNumber ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
                 </div>
                 <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <label className="block text-xs uppercase tracking-wider opacity-70">
-                      IFSC Code *
-                    </label>
-                    <span className="text-[11px] font-mono opacity-60">
-                      {formData.ifsc.length}/11
-                    </span>
+                  <label
+                    htmlFor="confirmAccountNumber"
+                    className="block text-xs uppercase tracking-wider mb-2 opacity-70"
+                  >
+                    Confirm Account Number *
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="confirmAccountNumber"
+                      type={showConfirmAccountNumber ? 'text' : 'password'}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={confirmAccountNumber}
+                      onChange={(e) => {
+                        setStepError(null);
+                        setConfirmAccountNumber(e.target.value.replace(/\D/g, ''));
+                      }}
+                      placeholder="Re-enter Bank Account Number"
+                      className="w-full bg-transparent border border-theme-border p-3 pr-12 text-sm focus:border-theme-accent focus:outline-none transition-colors font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmAccountNumber((v) => !v)}
+                      aria-label={
+                        showConfirmAccountNumber
+                          ? 'Hide confirm account number'
+                          : 'Show confirm account number'
+                      }
+                      aria-pressed={showConfirmAccountNumber}
+                      title={
+                        showConfirmAccountNumber
+                          ? 'Hide confirm account number'
+                          : 'Show confirm account number'
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-theme-text/60 hover:text-theme-text transition-colors"
+                    >
+                      {showConfirmAccountNumber ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                   </div>
-                  <input
-                    value={formData.ifsc}
-                    onChange={(e) => {
-                      setStepError(null);
-                      setFormData({
-                        ...formData,
-                        ifsc: e.target.value
-                          .toUpperCase()
-                          .replace(/[^A-Z0-9]/g, '')
-                          .slice(0, 11),
-                      });
-                    }}
-                    placeholder="e.g. SBIN0001234"
-                    maxLength={11}
-                    className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors font-mono tracking-widest"
-                  />
+                  {confirmAccountNumber !== '' && (
+                    <p
+                      className={`mt-1 text-[11px] ${
+                        confirmAccountNumber === formData.accountNumber
+                          ? 'text-green-600'
+                          : 'text-red-500'
+                      }`}
+                      aria-live="polite"
+                    >
+                      {confirmAccountNumber === formData.accountNumber
+                        ? 'Account numbers match'
+                        : 'Account numbers do not match yet'}
+                    </p>
+                  )}
                 </div>
+              </div>
+
+              <div className="max-w-xs">
+                <div className="flex justify-between items-center mb-2">
+                  <label
+                    htmlFor="ifsc"
+                    className="block text-xs uppercase tracking-wider opacity-70"
+                  >
+                    IFSC Code *
+                  </label>
+                  <span className="text-[11px] font-mono opacity-60">
+                    {formData.ifsc.length}/11
+                  </span>
+                </div>
+                <input
+                  id="ifsc"
+                  value={formData.ifsc}
+                  onChange={(e) => {
+                    setStepError(null);
+                    setFormData({
+                      ...formData,
+                      ifsc: e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, '')
+                        .slice(0, 11),
+                    });
+                  }}
+                  placeholder="e.g. SBIN0001234"
+                  maxLength={11}
+                  className="w-full bg-transparent border border-theme-border p-3 text-sm focus:border-theme-accent focus:outline-none transition-colors font-mono tracking-widest"
+                />
               </div>
 
               <div
