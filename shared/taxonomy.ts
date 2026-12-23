@@ -108,10 +108,10 @@ export interface ValuationBand {
 }
 
 export const VALUATION_BANDS: ValuationBand[] = [
-  // Boundaries are contiguous: under ₹1,00,000 · ₹1,00,000–<₹5,00,000 · ₹5,00,000 and above.
-  { id: '0-99k', label: '₹0 – ₹99,000', minPaise: 0, maxPaise: 10000000 },
-  { id: '1l-5l', label: '₹1,00,000 – ₹4,99,999', minPaise: 10000000, maxPaise: 50000000 },
-  { id: '5l-plus', label: 'Over ₹5,00,000', minPaise: 50000000, maxPaise: null },
+  // Contiguous boundaries: under ₹1,00,000 · ₹1,00,000–<₹5,00,000 · ₹5,00,000 and above.
+  { id: '0-99l', label: '0-99L', minPaise: 0, maxPaise: 10000000 },
+  { id: '1l-5l', label: '1L - 5L', minPaise: 10000000, maxPaise: 50000000 },
+  { id: '5l-plus', label: '5L plus', minPaise: 50000000, maxPaise: null },
 ];
 
 export interface ScaleBand {
