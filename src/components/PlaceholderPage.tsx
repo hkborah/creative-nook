@@ -2,11 +2,6 @@ import { ArrowLeft } from 'lucide-react';
 import type { PageView } from '../App';
 
 const PAGES: Record<string, { title: string; eyebrow: string; copy: string }> = {
-  secondary_exchange: {
-    title: 'Secondary Exchange',
-    eyebrow: 'Verified Collector Liquidity',
-    copy: 'The Secondary Exchange is where Creative Nook collectors will re-list certified works with full provenance transfer. This wing is being prepared — COA verification and ownership registry will go live here.',
-  },
   optical_protocol: {
     title: 'Optical Protocol',
     eyebrow: 'Authenticity, Scanned at the Speed of Light',

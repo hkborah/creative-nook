@@ -262,6 +262,29 @@ describe('API integration (Miniflare + D1 + KV + R2)', () => {
     expect(missing.status).toBe(404);
   });
 
+  it('reports bid count and highest bid while ignoring withdrawn bids', async () => {
+    const secondaryDb = await mf.getD1Database('SECONDARY_DB');
+    await secondaryDb
+      .prepare(
+        "INSERT INTO bids (lot_id, bidder_clerk_user_id, amount_paise, status) VALUES (1, 'user_bidder_a', 121000000, 'outbid'), (1, 'user_bidder_b', 122000000, 'active'), (1, 'user_bidder_c', 130000000, 'withdrawn')",
+      )
+      .run();
+
+    const detail = await api('/api/secondary/lots/1');
+    const detailBody = (await detail.json()) as {
+      data: { lot: { bidCount: number; highestBidPaise: number | null } };
+    };
+    expect(detailBody.data.lot.bidCount).toBe(2);
+    expect(detailBody.data.lot.highestBidPaise).toBe(122_000_000);
+
+    const list = await api('/api/secondary/lots');
+    const listBody = (await list.json()) as {
+      data: { lots: Array<{ lotNo: string; bidCount: number; highestBidPaise: number | null }> };
+    };
+    const lotOne = listBody.data.lots.find((lot) => lot.lotNo === 'SE-001');
+    expect(lotOne).toMatchObject({ bidCount: 2, highestBidPaise: 122_000_000 });
+  });
+
   it('keeps secondary lots out of the primary artwork catalog', async () => {
     const res = await api('/api/artworks?page=1&limit=10');
     const body = (await res.json()) as { meta: { total: number }; data: { artworks: unknown[] } };

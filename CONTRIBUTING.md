@@ -26,7 +26,7 @@ Format: `<type>(<scope>): <summary>`
 | `chore` | build/tooling/deps |
 | `ci` | CI workflows |
 
-Scopes used in this repo: `api`, `worker`, `ui`, `auth`, `db`, `docs`, `deps`.
+Scopes used in this repo: `api`, `worker`, `ui`, `auth`, `db`, `secondary`, `docs`, `deps`.
 Examples:
 
 ```
@@ -56,11 +56,25 @@ npm run build
 
 ## Database changes
 
+The primary marketplace uses `worker/migrations/` (`DB`, schema `worker/src/db/schema.ts`):
+
 1. Edit `worker/src/db/schema.ts`.
 2. Add a new SQL migration under `worker/migrations/` (never edit an applied one).
 3. Apply locally: `npx wrangler d1 migrations apply creativenook-db --local`.
 4. Apply remote before/with deploying the Worker:
    `npx wrangler d1 migrations apply creativenook-db --remote`.
+
+The Secondary Exchange has its own isolated databases and migration directories:
+
+- `SECONDARY_DB` → schema `worker/src/secondary/db/schema.ts`, migrations
+  `worker/migrations-secondary/`, apply with
+  `npx wrangler d1 migrations apply creativenook-secondary-db --local|--remote`, seed with
+  `scripts/seed-secondary.sql`.
+- `SECONDARY_PANEL_DB` → schema `worker/src/secondary/db/panel-schema.ts`, migrations
+  `worker/migrations-panel/`, apply with
+  `npx wrangler d1 migrations apply creativenook-secondary-panel-db --local|--remote`.
+
+Migrations are never edited once applied.
 
 ## Releases
 
@@ -75,3 +89,5 @@ npm run build
 - [ ] No secrets, tokens, or `.env.local` content committed
 - [ ] New endpoint inputs validated with Zod; responses use the `{ data, meta, error }` envelope
 - [ ] New publisher-only endpoints use `requireApprovedSeller`
+- [ ] Repository queries select explicit column maps (no `SELECT *` / whole-table selects)
+- [ ] `npm run lint` introduces no new warnings (warnings are advisory but tracked)

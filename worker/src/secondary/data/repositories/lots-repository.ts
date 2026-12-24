@@ -1,9 +1,10 @@
-import { and, asc, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
 import type { SecondaryDB } from '../../db/client';
 import { artworks, bids, lotImages, lots } from '../../db/schema';
+import { artworkColumns, bidColumns, lotColumns, lotImageColumns } from '../columns';
 
-export type LotRow = typeof lots.$inferSelect;
-export type ArtworkRow = typeof artworks.$inferSelect;
+export type LotRow = Pick<typeof lots.$inferSelect, keyof typeof lotColumns>;
+export type ArtworkRow = Pick<typeof artworks.$inferSelect, keyof typeof artworkColumns>;
 
 export interface PublicLotImage {
   url: string;
@@ -55,13 +56,7 @@ async function hydrate(
   const lotIds = rows.map((r) => r.lot.id);
 
   const imageRows = await db
-    .select({
-      artworkId: lotImages.artworkId,
-      url: lotImages.url,
-      r2Key: lotImages.r2Key,
-      kind: lotImages.kind,
-      caption: lotImages.caption,
-    })
+    .select(lotImageColumns)
     .from(lotImages)
     .where(inArray(lotImages.artworkId, artworkIds))
     .orderBy(asc(lotImages.sortOrder), asc(lotImages.id))
@@ -75,17 +70,21 @@ async function hydrate(
     imageMap.set(img.artworkId, list);
   }
 
+  // Aggregate in SQL; withdrawn bids stay stored but never count toward the
+  // public total or highest bid.
   const bidRows = await db
-    .select({ lotId: bids.lotId, amountPaise: bids.amountPaise })
+    .select({
+      lotId: bidColumns.lotId,
+      count: sql<number>`count(*)`,
+      highest: sql<number | null>`max(${bidColumns.amountPaise})`,
+    })
     .from(bids)
-    .where(inArray(bids.lotId, lotIds))
+    .where(and(inArray(bids.lotId, lotIds), ne(bidColumns.status, 'withdrawn')))
+    .groupBy(bidColumns.lotId)
     .all();
   const bidStats = new Map<number, { count: number; highest: number }>();
   for (const bid of bidRows) {
-    const current = bidStats.get(bid.lotId) ?? { count: 0, highest: 0 };
-    current.count += 1;
-    current.highest = Math.max(current.highest, bid.amountPaise);
-    bidStats.set(bid.lotId, current);
+    bidStats.set(bid.lotId, { count: bid.count, highest: bid.highest ?? 0 });
   }
 
   return rows.map(({ lot, artwork }) => {
@@ -127,7 +126,7 @@ async function hydrate(
 /** Public auction lots (draft/withdrawn lots are hidden). */
 export async function listPublicLots(db: SecondaryDB): Promise<PublicLot[]> {
   const rows = await db
-    .select({ lot: lots, artwork: artworks })
+    .select({ lot: lotColumns, artwork: artworkColumns })
     .from(lots)
     .innerJoin(artworks, eq(lots.artworkId, artworks.id))
     .where(notInArray(lots.status, HIDDEN_STATUSES))
@@ -139,7 +138,7 @@ export async function listPublicLots(db: SecondaryDB): Promise<PublicLot[]> {
 /** Public lot detail. */
 export async function findPublicLotById(db: SecondaryDB, id: number): Promise<PublicLot | null> {
   const [row] = await db
-    .select({ lot: lots, artwork: artworks })
+    .select({ lot: lotColumns, artwork: artworkColumns })
     .from(lots)
     .innerJoin(artworks, eq(lots.artworkId, artworks.id))
     .where(and(eq(lots.id, id), notInArray(lots.status, HIDDEN_STATUSES)))

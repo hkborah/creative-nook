@@ -480,7 +480,6 @@ export default function SecondaryExchange({ onExploreArtwork }: SecondaryExchang
 
   useEffect(() => {
     let cancelled = false;
-    setLotsState('loading');
     api
       .get<{ lots: SecondaryLot[] }>('/api/secondary/lots')
       .then((data) => {
@@ -497,6 +496,11 @@ export default function SecondaryExchange({ onExploreArtwork }: SecondaryExchang
       cancelled = true;
     };
   }, [reloadKey]);
+
+  const retryLots = () => {
+    setLotsState('loading');
+    setReloadKey((k) => k + 1);
+  };
 
   const premiumBps = lots[0]?.buyerPremiumBps ?? 1250;
   const commissionBps = lots[0]?.sellerCommissionBps ?? 1000;
@@ -846,7 +850,7 @@ export default function SecondaryExchange({ onExploreArtwork }: SecondaryExchang
               </p>
               <button
                 type="button"
-                onClick={() => setReloadKey((k) => k + 1)}
+                onClick={retryLots}
                 className={`inline-flex items-center gap-2 bg-theme-text text-theme-bg px-6 py-3 text-xs uppercase tracking-[0.16em] font-semibold hover:opacity-85 transition-opacity ${focusRing}`}
               >
                 Try again
