@@ -39,19 +39,32 @@ export async function createCheckoutOrder(env: Env, ctx: SecondaryUserCtx, lotId
   const premium = Math.round((winning.amountPaise * lot.buyerPremiumBps) / 10000);
   const total = winning.amountPaise + premium;
   const rzp = await createRazorpayOrder(env, total, `SEC-${lot.lotNo}-${Date.now()}`);
-  const order = await ordersRepo.insertOrder(db, {
-    lotId,
-    buyerClerkUserId: ctx.clerkId,
-    finalPricePaise: winning.amountPaise,
-    buyerPremiumBps: lot.buyerPremiumBps,
-    buyerPremiumPaise: premium,
-    gstPaise: 0,
-    totalPaise: total,
-    sellerCommissionBps: lot.sellerCommissionBps,
-    escrowStatus: 'awaiting_funds',
-    paymentStatus: 'pending',
-    paymentRef: rzp.id,
-  });
+  let order: ordersRepo.OrderRow | null = null;
+  try {
+    order = await ordersRepo.insertOrder(db, {
+      lotId,
+      buyerClerkUserId: ctx.clerkId,
+      finalPricePaise: winning.amountPaise,
+      buyerPremiumBps: lot.buyerPremiumBps,
+      buyerPremiumPaise: premium,
+      gstPaise: 0,
+      totalPaise: total,
+      sellerCommissionBps: lot.sellerCommissionBps,
+      escrowStatus: 'awaiting_funds',
+      paymentStatus: 'pending',
+      paymentRef: rzp.id,
+    });
+  } catch {
+    // A concurrent checkout won the unique lot_id constraint; return that order.
+    const raced = await ordersRepo.findOrderByLotId(db, lotId);
+    if (raced) {
+      if (raced.buyerClerkUserId !== ctx.clerkId) {
+        throw new ConflictError('This lot is already in checkout', 'LOT_ALREADY_IN_CHECKOUT');
+      }
+      return { order: raced, razorpayOrderId: raced.paymentRef, keyId: null, created: false };
+    }
+    throw new InternalError('Could not create the checkout order', 'ORDER_FAILED');
+  }
   if (!order) throw new InternalError('Could not create the checkout order', 'ORDER_FAILED');
   await ledgerRepo.appendLedgerEvent(db, {
     artworkId: artwork.id,

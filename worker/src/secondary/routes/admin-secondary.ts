@@ -53,7 +53,16 @@ const lotCreationSchema = z.object({
   sellerContractedPaise: z.number().int().positive().max(10_000_000_000).optional(),
   status: z.enum(['approved', 'live']).optional(),
   reasoning: z.string().trim().max(2000).optional(),
-  images: z.array(z.string().trim().max(300)).max(12).optional(),
+  images: z
+    .array(
+      z
+        .string()
+        .trim()
+        .max(300)
+        .regex(/^(\/|https:\/\/)/),
+    )
+    .max(12)
+    .optional(),
   panelMemberIds: z.array(z.number().int().positive()).max(20).optional(),
 });
 

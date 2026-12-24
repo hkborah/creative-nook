@@ -19,13 +19,10 @@ export interface PublicLot {
   status: string;
   /** Minimum price set by the Panel's valuers; bidding opens here. */
   basePricePaise: number;
-  /** Exact amount the seller is contracted to receive before listing. */
-  sellerContractedPaise: number;
   estimateLowPaise: number | null;
   estimateHighPaise: number | null;
   bidIncrementPaise: number;
   buyerPremiumBps: number;
-  sellerCommissionBps: number;
   opensAt: string | null;
   closesAt: string | null;
   closeMode: string;
@@ -99,12 +96,10 @@ async function hydrate(
       lotNo: lot.lotNo,
       status: lot.status,
       basePricePaise: lot.basePricePaise,
-      sellerContractedPaise: lot.sellerContractedPaise,
       estimateLowPaise: lot.estimateLowPaise,
       estimateHighPaise: lot.estimateHighPaise,
       bidIncrementPaise: lot.bidIncrementPaise,
       buyerPremiumBps: lot.buyerPremiumBps,
-      sellerCommissionBps: lot.sellerCommissionBps,
       opensAt: lot.opensAt,
       closesAt: lot.closesAt,
       closeMode: lot.closeMode,

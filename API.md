@@ -107,7 +107,7 @@ authenticated routes use the Clerk bearer token; admin routes additionally requi
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/api/secondary/lots` | Auction lots → `{ lots }`. Each lot: `id, lotNo, status, basePricePaise` (minimum set by the Panel's valuers, where bidding opens), `sellerContractedPaise` (exact payout agreed with the consignor before listing), `estimateLowPaise, estimateHighPaise, bidIncrementPaise, buyerPremiumBps, opensAt, closesAt, closeMode (fixed\|rolling), closeAfterDays, bidCount, highestBidPaise`, joined `artwork` fields and `images`. `draft` and `withdrawn` lots are hidden |
+| GET | `/api/secondary/lots` | Auction lots → `{ lots }`. Each lot: `id, lotNo, status, basePricePaise` (minimum set by the Panel's valuers, where bidding opens), `estimateLowPaise, estimateHighPaise, bidIncrementPaise, buyerPremiumBps, opensAt, closesAt, closeMode (fixed\|rolling), closeAfterDays, bidCount, highestBidPaise`, joined `artwork` fields and `images`. Private commercial terms (`sellerContractedPaise`, legacy `sellerCommissionBps`) are not exposed publicly; the admin lot view returns them. `draft` and `withdrawn` lots are hidden |
 | GET | `/api/secondary/lots/:id` | Lot detail, same shape → `{ lot }`. `404 LOT_NOT_FOUND` |
 | GET | `/api/secondary/lots/:id/bids` | Public bid history → `{ bids }` (`amountPaise, placedAt, status, bidder` - bidder names are masked, e.g. `A***a`; withdrawn bids stay visible, marked) |
 | GET | `/api/secondary/lots/:id/ledger` | Public ledger timeline → `{ events }` (valuation, condition, bids, sale, settlement) |
@@ -117,7 +117,7 @@ authenticated routes use the Clerk bearer token; admin routes additionally requi
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/api/secondary/uploads` | Raw image body (headers `x-content-type`, `x-filename`). Same hardening as artwork uploads (10 MB, magic bytes), any signed-in user; R2 prefix `secondary-submissions/<clerkId>/` → `{ url, key }` (201). Rate limit 20/min/user |
-| POST | `/api/secondary/submissions` | `{ artistName, title, year?, medium?, dimensionsText?, description?, provenanceSummary?, images? (≤12 /media URLs) }` → `{ submission }` (201). Creates/updates the consignor from Clerk. Rate limit 5/hour/user |
+| POST | `/api/secondary/submissions` | `{ artistName, title, year?, medium?, dimensionsText?, description?, provenanceSummary?, images? (≤12 URLs returned by /api/secondary/uploads for the caller) }` → `{ submission }` (201). Images not under `/media/secondary-submissions/<clerkId>/` are rejected with `400 INVALID_IMAGE_REFERENCE`. Creates/updates the consignor from Clerk. Rate limit 5/hour/user |
 | GET | `/api/secondary/submissions/mine` | Own submissions → `{ submissions }` |
 | POST | `/api/secondary/lots/:id/bids` | `{ amountPaise }` → `{ bid, lot, bidCount, highestBidPaise, minimumNextBidPaise, closesAt, closeMode }` (201). Guards: `LOT_NOT_LIVE` (409), `LOT_CLOSED` (409, close time passed), `CANNOT_BID_OWN_LOT` (409), `BID_TOO_LOW` (400 - must meet the opening bid or beat the standing bid by the increment). Every bid is stored; earlier bids flip to `outbid`; a ledger event records the bid. On a `rolling` lot each bid resets `closesAt` to `closeAfterDays` from the latest bid and writes `auction_extended`. Rate limit 30/min/user |
 | GET | `/api/secondary/me/bids` | Own bids with lot/artwork context → `{ bids }` |

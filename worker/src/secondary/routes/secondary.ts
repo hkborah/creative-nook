@@ -146,11 +146,21 @@ app.post(
 );
 
 /** Verify the payment (test mode finalizes; live mode checks the signature). */
-app.post('/api/secondary/orders/:id/verify', requireAuth, async (c) => {
-  const id = parseOrThrow(idSchema, c.req.param('id'));
-  const body = parseOrThrow(orderVerifySchema, await readJson(c));
-  return ok(c, await orders.verifyCheckoutOrder(c.env, userCtx(c), id, body));
-});
+app.post(
+  '/api/secondary/orders/:id/verify',
+  requireAuth,
+  rateLimit({
+    scope: 'secondary-verify',
+    limit: 20,
+    windowSeconds: 300,
+    key: (c) => c.get('clerkId'),
+  }),
+  async (c) => {
+    const id = parseOrThrow(idSchema, c.req.param('id'));
+    const body = parseOrThrow(orderVerifySchema, await readJson(c));
+    return ok(c, await orders.verifyCheckoutOrder(c.env, userCtx(c), id, body));
+  },
+);
 
 /** The signed-in buyer's secondary orders (escrow state included). */
 app.get('/api/secondary/orders', requireAuth, async (c) =>

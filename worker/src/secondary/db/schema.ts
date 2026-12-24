@@ -5,7 +5,7 @@
  * without cross-database foreign keys.
  */
 import { sql } from 'drizzle-orm';
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const consignors = sqliteTable('consignors', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -284,7 +284,7 @@ export const orders = sqliteTable(
   },
   (t) => [
     index('sec_orders_buyer_idx').on(t.buyerClerkUserId),
-    index('sec_orders_lot_idx').on(t.lotId),
+    uniqueIndex('sec_orders_lot_unique').on(t.lotId),
   ],
 );
 

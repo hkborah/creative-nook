@@ -4,18 +4,17 @@ import SectionHeading from './SectionHeading';
 
 interface SecondaryCostsProps {
   premiumBps: number;
-  sellerContractedPaise: number;
-  exampleBase: number;
 }
 
-/** What it costs, both sides, with a worked example from the live terms. */
-export default function SecondaryCosts({
-  premiumBps,
-  sellerContractedPaise,
-  exampleBase,
-}: SecondaryCostsProps) {
+/** Illustrative worked example (private seller terms are never exposed through the public API). */
+const EXAMPLE_BID_PAISE = 120_000_000;
+const EXAMPLE_SELLER_PAISE = 108_000_000;
+
+/** What it costs, both sides, with a worked example. */
+export default function SecondaryCosts({ premiumBps }: SecondaryCostsProps) {
+  const exampleBase = EXAMPLE_BID_PAISE;
   const examplePremium = Math.round((exampleBase * premiumBps) / 10_000);
-  const exampleSellerReceives = Math.min(exampleBase, sellerContractedPaise);
+  const exampleSellerReceives = EXAMPLE_SELLER_PAISE;
   return (
     <>
       {/* What it costs */}

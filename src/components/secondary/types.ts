@@ -28,12 +28,10 @@ export interface SecondaryLot {
   lotNo: string;
   status: string;
   basePricePaise: number;
-  sellerContractedPaise: number;
   estimateLowPaise: number | null;
   estimateHighPaise: number | null;
   bidIncrementPaise: number;
   buyerPremiumBps: number;
-  sellerCommissionBps: number;
   opensAt: string | null;
   closesAt: string | null;
   closeMode: string;

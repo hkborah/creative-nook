@@ -226,14 +226,12 @@ describe('API integration (Miniflare + D1 + KV + R2)', () => {
       lotNo: 'SE-001',
       status: 'live',
       basePricePaise: 120_000_000,
-      sellerContractedPaise: 108_000_000,
       closeMode: 'fixed',
       closeAfterDays: null,
       estimateLowPaise: 120_000_000,
       estimateHighPaise: 180_000_000,
       bidIncrementPaise: 500_000,
       buyerPremiumBps: 1250,
-      sellerCommissionBps: 1000,
       bidCount: 0,
       highestBidPaise: null,
     });
@@ -241,6 +239,9 @@ describe('API integration (Miniflare + D1 + KV + R2)', () => {
     expect(first.artwork.title).toBe('The Cloud Series');
     expect(first.artwork.year).toBe('1994');
     expect(first.images[0]?.url).toBe('/secondary/lots/barwe.svg');
+    // Private seller terms must not leak through the public lot payload.
+    expect('sellerContractedPaise' in first).toBe(false);
+    expect('sellerCommissionBps' in first).toBe(false);
     expect(first.closesAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
     expect(body.data.lots[1].lotNo).toBe('SE-002');
     expect(body.data.lots[1].artwork.artistName).toBe('V. S. Gaitonde');
@@ -460,14 +461,24 @@ describe('Secondary Exchange Phase 2 (submissions, bids, checkout, panel)', () =
       artistName: 'Test Artist',
       title: 'Test Painting',
       medium: 'Oil on canvas',
-      images: ['/media/submission-test.jpg'],
+      images: ['/media/secondary-submissions/user_buyer_flow/submission-test.jpg'],
     });
     expect(res.submission.status).toBe('submitted');
-    expect(res.submission.imagesJson).toBe('["/media/submission-test.jpg"]');
+    expect(res.submission.imagesJson).toBe(
+      '["/media/secondary-submissions/user_buyer_flow/submission-test.jpg"]',
+    );
     const mine = await listMySubmissions(env, buyer);
     expect(mine.submissions.some((s) => s.title === 'Test Painting')).toBe(true);
     const all = await listAdminSubmissions(env);
     expect(all.submissions.some((s) => s.submission.title === 'Test Painting')).toBe(true);
+
+    await expect(
+      createSubmission(env, buyer, {
+        artistName: 'Test Artist',
+        title: 'Bad Image',
+        images: ['/media/secondary-submissions/someone_else/photo.jpg'],
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_IMAGE_REFERENCE' });
   });
 
   it('closes a lot, lets the winner check out and releases escrow on delivery', async () => {
@@ -483,6 +494,11 @@ describe('Secondary Exchange Phase 2 (submissions, bids, checkout, panel)', () =
     expect(checkout.order.totalPaise).toBe(127_000_000 + premium);
     expect(checkout.order.escrowStatus).toBe('awaiting_funds');
     expect(checkout.razorpayOrderId).toMatch(/^order_mock_/);
+
+    // Repeated checkout by the winner returns the same order (unique lot_id).
+    const repeat = await createCheckoutOrder(env, buyer, 1);
+    expect(repeat.created).toBe(false);
+    expect(repeat.order.id).toBe(checkout.order.id);
 
     await expect(createCheckoutOrder(env, buyer2, 1)).rejects.toMatchObject({
       code: 'NOT_WINNING_BIDDER',

@@ -103,7 +103,7 @@ worker/src/
       secondary.ts       public lots/bids/ledger + signed-in submissions/bids/checkout/orders/uploads
       admin-secondary.ts admin submissions/lots/ledger/valuations/orders/panel/insurers
   migrations/         primary D1 SQL migrations (0000 initial … 0005 certificates)
-  migrations-secondary/  SECONDARY_DB migrations (0000 initial, 0001 lot close mode + contracted payout)
+  migrations-secondary/  SECONDARY_DB migrations (0000 initial, 0001 close mode + contracted payout, 0002 unique order per lot)
   migrations-panel/      SECONDARY_PANEL_DB migrations (0000 initial)
 ```
 
@@ -196,7 +196,14 @@ Browser
   winning, admin `delivered` action releasing escrow with commission + net-to-consignor recorded),
   a public per-lot ledger timeline, and admin endpoints for submissions→lot conversion, lot
   lifecycle, valuations (with panel signatories), ledger entries, orders and the panel/insurer
-  registries. The frontend `SecondaryExchange` page is split into section components
+  registries. Hardening: bid eligibility runs inside a single conditional `INSERT ... SELECT` so
+  concurrent bids cannot bypass the increment; lower bids are marked outbid by
+  amount (delayed updates never downgrade a higher bid); `orders.lot_id` is
+  unique (migration `0002`) so concurrent checkouts converge on one escrow order;
+  submission image URLs must belong to the caller's own upload prefix; the
+  public lot payload excludes private seller terms (`sellerContractedPaise`,
+  legacy `sellerCommissionBps`); the checkout verify route is rate-limited.
+  The frontend `SecondaryExchange` page is split into section components
   (`src/components/secondary/`) with a lot-detail modal (online bidding UI, bid history, ledger),
   a submission modal, a checkout/escrow modal and a signed-in activity section; the page itself is
   a lazy-loaded chunk.

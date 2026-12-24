@@ -42,15 +42,21 @@ export async function placeBid(
   if (amountPaise < minimum) {
     throw new ValidationError(`Your bid must be at least ${inr(minimum)}`, 'BID_TOO_LOW');
   }
-  const bid = await bidsRepo.insertBid(db, {
+  const inserted = await bidsRepo.insertBidIfEligible(db, {
     lotId,
     bidderClerkUserId: ctx.clerkId,
     bidderName: ctx.name || null,
     amountPaise,
-    status: 'active',
   });
+  if (!inserted) {
+    // Another bid arrived first (or the lot closed); report the fresh minimum.
+    const latest = await bidsRepo.findHighestActiveBid(db, lotId);
+    const freshMinimum = latest ? latest.amountPaise + lot.bidIncrementPaise : lot.basePricePaise;
+    throw new ValidationError(`Your bid must be at least ${inr(freshMinimum)}`, 'BID_TOO_LOW');
+  }
+  const bid = await bidsRepo.findLatestBidForAmount(db, lotId, ctx.clerkId, amountPaise);
   if (!bid) throw new InternalError('Could not record your bid', 'BID_FAILED');
-  await bidsRepo.markOtherBidsOutbid(db, lotId, bid.id);
+  await bidsRepo.markLowerBidsOutbid(db, lotId, { id: bid.id, amountPaise });
   await ledgerRepo.appendLedgerEvent(db, {
     artworkId: artwork.id,
     lotId,

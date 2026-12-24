@@ -33,7 +33,13 @@ export async function setLotStatus(
   if (!lot) throw new InternalError('Could not update the lot', 'LOT_UPDATE_FAILED');
   if (status === 'closed') {
     const winning = await bidsRepo.findHighestActiveBid(db, lotId);
-    if (winning) await bidsRepo.markBidStatus(db, winning.id, 'winning');
+    if (winning) {
+      await bidsRepo.markLowerBidsOutbid(db, lotId, {
+        id: winning.id,
+        amountPaise: winning.amountPaise,
+      });
+      await bidsRepo.markBidStatus(db, winning.id, 'winning');
+    }
     await ledgerRepo.appendLedgerEvent(db, {
       artworkId: context.artwork.id,
       lotId,

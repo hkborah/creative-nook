@@ -1,5 +1,5 @@
 import type { Env } from '../../db/client';
-import { InternalError } from '../../core/errors';
+import { InternalError, ValidationError } from '../../core/errors';
 import { initSecondaryDb } from '../db/client';
 import * as consignorsRepo from '../data/repositories/consignors-repository';
 import * as submissionsRepo from '../data/repositories/submissions-repository';
@@ -31,6 +31,14 @@ export async function createSubmission(env: Env, ctx: SecondaryUserCtx, input: S
     name: displayName,
     email: ctx.email,
   });
+  const images = (input.images ?? []).slice(0, 12);
+  const expectedPrefix = `/media/secondary-submissions/${ctx.clerkId}/`;
+  if (images.some((url) => !url.startsWith(expectedPrefix))) {
+    throw new ValidationError(
+      'Each image must be uploaded through /api/secondary/uploads first',
+      'INVALID_IMAGE_REFERENCE',
+    );
+  }
   const row = await submissionsRepo.insertSubmission(db, {
     consignorId,
     artistName: input.artistName,
@@ -40,7 +48,7 @@ export async function createSubmission(env: Env, ctx: SecondaryUserCtx, input: S
     dimensionsText: input.dimensionsText ?? null,
     description: input.description ?? null,
     provenanceSummary: input.provenanceSummary ?? null,
-    imagesJson: JSON.stringify((input.images ?? []).slice(0, 12)),
+    imagesJson: JSON.stringify(images),
     status: 'submitted',
   });
   if (!row) {

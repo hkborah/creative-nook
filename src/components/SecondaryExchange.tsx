@@ -121,8 +121,6 @@ export default function SecondaryExchange({
   };
 
   const premiumBps = lots[0]?.buyerPremiumBps ?? 1250;
-  const exampleBase = lots[0]?.basePricePaise ?? 120_000_000;
-  const sellerContractedPaise = lots[0]?.sellerContractedPaise ?? 108_000_000;
   const contactHref =
     'mailto:support@creativenook.com?subject=' + encodeURIComponent('Secondary Exchange enquiry');
 
@@ -159,11 +157,7 @@ export default function SecondaryExchange({
       />
       <SecondaryPanel />
       <SecondaryLedger />
-      <SecondaryCosts
-        premiumBps={premiumBps}
-        sellerContractedPaise={sellerContractedPaise}
-        exampleBase={exampleBase}
-      />
+      <SecondaryCosts premiumBps={premiumBps} />
       <SecondaryDisclaimers />
       <SecondaryFaq />
       <SecondaryClosing contactHref={contactHref} onExploreArtwork={onExploreArtwork} />
