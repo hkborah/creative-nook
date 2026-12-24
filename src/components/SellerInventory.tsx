@@ -677,28 +677,30 @@ export default function SellerInventory({ getToken, artworks, onChanged }: Selle
             {artworks.map((art) => (
               <div
                 key={art.id}
-                className="flex items-center gap-4 border border-theme-border bg-theme-card p-4"
+                className="flex flex-col sm:flex-row sm:items-center gap-4 border border-theme-border bg-theme-card p-4"
               >
-                <img
-                  loading="lazy"
-                  decoding="async"
-                  src={art.imageUrl ?? '/creativenooklogo.svg'}
-                  alt={art.title}
-                  className="w-16 h-16 object-cover border border-theme-border"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="font-display text-lg truncate">{art.title}</p>
-                  <p className="text-xs opacity-70 truncate">
-                    {art.sku} · {formatPaise(art.preGstPrice)} + GST ·{' '}
-                    <span className="uppercase">{art.status}</span>
-                  </p>
-                  {art.touchDryLockedUntil && new Date(art.touchDryLockedUntil) > new Date() && (
-                    <p className="text-[11px] text-theme-accent">
-                      Touch-dry window until {art.touchDryLockedUntil.slice(0, 10)}
+                <div className="flex items-center gap-4 flex-1 min-w-0">
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={art.imageUrl ?? '/creativenooklogo.svg'}
+                    alt={art.title}
+                    className="w-16 h-16 object-cover border border-theme-border shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-display text-lg truncate">{art.title}</p>
+                    <p className="text-xs opacity-70 truncate">
+                      {art.sku} · {formatPaise(art.preGstPrice)} + GST ·{' '}
+                      <span className="uppercase">{art.status}</span>
                     </p>
-                  )}
+                    {art.touchDryLockedUntil && new Date(art.touchDryLockedUntil) > new Date() && (
+                      <p className="text-[11px] text-theme-accent">
+                        Touch-dry window until {art.touchDryLockedUntil.slice(0, 10)}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                   {art.status === 'sold' && (
                     <button
                       onClick={() => setCoaArtwork(art)}

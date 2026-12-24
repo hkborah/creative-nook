@@ -62,7 +62,7 @@ export default function MobileDrawer({
       {/* Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm md:hidden animate-fade-in"
+          className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm lg:hidden animate-fade-in"
           onClick={onClose}
         />
       )}
@@ -73,7 +73,7 @@ export default function MobileDrawer({
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className={`fixed top-0 left-0 bottom-0 w-4/5 max-w-sm bg-theme-card border-r border-theme-border shadow-2xl z-[101] flex flex-col md:hidden transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed top-0 left-0 bottom-0 w-4/5 max-w-sm bg-theme-card border-r border-theme-border shadow-2xl z-[101] flex flex-col lg:hidden transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         {/* Header / Profile section */}
         <div className="p-6 border-b border-theme-border bg-theme-bg/50">

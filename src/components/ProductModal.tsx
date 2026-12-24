@@ -275,7 +275,7 @@ export default function ProductModal({
               </p>
 
               {/* High-Fidelity Specs */}
-              <div className="grid grid-cols-2 gap-6 mb-8 py-6 border-y border-theme-border">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-8 py-6 border-y border-theme-border">
                 <div className="flex items-center gap-3">
                   <Palette className="text-theme-accent opacity-70" size={20} />
                   <div>

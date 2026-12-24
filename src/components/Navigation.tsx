@@ -30,7 +30,7 @@ export default function Navigation({
   isActiveCustomArt = false,
 }: NavigationProps) {
   return (
-    <nav className="hidden md:flex gap-8 text-sm font-medium uppercase tracking-widest relative">
+    <nav className="hidden lg:flex gap-8 text-sm font-medium uppercase tracking-widest relative">
       {NAV_ITEMS.map((item) => {
         const isActive = currentView === item.page;
         return (

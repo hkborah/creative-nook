@@ -329,7 +329,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
-              className="md:hidden p-2 -ml-2 text-theme-text/80 hover:text-theme-text focus:outline-none"
+              className="lg:hidden p-2 -ml-2 text-theme-text/80 hover:text-theme-text focus:outline-none"
               onClick={() => setMobileMenuOpen(true)}
             >
               <Menu size={24} />
@@ -363,7 +363,7 @@ export default function App() {
           />
           <div className="flex items-center gap-3 sm:gap-6">
             {/* Hide theme and user auth icons on mobile (moved to drawer) */}
-            <div className="hidden md:flex items-center gap-6">
+            <div className="hidden lg:flex items-center gap-6">
               <button
                 onClick={toggleTheme}
                 className="p-2 hover:bg-theme-border rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-theme-accent"
@@ -391,7 +391,7 @@ export default function App() {
                     <>
                       <button
                         onClick={() => setSellerOnboardingOpen(true)}
-                        className="hidden md:flex items-center gap-2 hover:text-theme-accent transition-colors focus:outline-none border border-theme-border px-3 py-1.5 rounded-full text-xs uppercase tracking-widest font-semibold"
+                        className="hidden lg:flex items-center gap-2 hover:text-theme-accent transition-colors focus:outline-none border border-theme-border px-3 py-1.5 rounded-full text-xs uppercase tracking-widest font-semibold"
                       >
                         Sell with us
                       </button>

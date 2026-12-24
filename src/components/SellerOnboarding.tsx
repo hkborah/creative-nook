@@ -315,7 +315,7 @@ export default function SellerOnboarding({
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
                         City *
@@ -388,7 +388,7 @@ export default function SellerOnboarding({
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs uppercase tracking-wider mb-2 opacity-70">
                           City *

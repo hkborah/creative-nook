@@ -71,7 +71,7 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 mb-8 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 mb-8 text-sm">
             <div>
               <p className="text-[10px] uppercase tracking-widest opacity-50 mb-1">Sold By</p>
               <p className="font-medium">{sellerOfRecord}</p>
@@ -87,7 +87,7 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-4 gap-4 text-xs mb-8 border border-theme-border p-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs mb-8 border border-theme-border p-4">
             <div>
               <p className="uppercase tracking-widest opacity-50 mb-1">Order No</p>
               <p className="font-mono">{order.orderNo}</p>

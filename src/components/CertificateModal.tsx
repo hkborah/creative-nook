@@ -117,7 +117,7 @@ export default function CertificateModal({ order, onClose }: CertificateModalPro
                     <p className="text-[10px] uppercase tracking-widest opacity-50">Dimensions</p>
                     <p>{order.artworkDimensions}</p>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <p className="text-[10px] uppercase tracking-widest opacity-50">
                         Date of Creation
@@ -154,7 +154,7 @@ export default function CertificateModal({ order, onClose }: CertificateModalPro
                 <p className="text-sm opacity-80 leading-relaxed">{storageAdvice}</p>
               </div>
 
-              <div className="border-t border-theme-border pt-6 grid grid-cols-2 gap-8 text-sm">
+              <div className="border-t border-theme-border pt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 text-sm">
                 <div>
                   <p className="text-[10px] uppercase tracking-widest opacity-50 mb-1">
                     Issuer Information
@@ -207,7 +207,7 @@ export default function CertificateModal({ order, onClose }: CertificateModalPro
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-8 text-sm mb-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 text-sm mb-8">
                 <div>
                   <p className="text-[10px] uppercase tracking-widest opacity-50 mb-1">
                     Seller (Artist)
