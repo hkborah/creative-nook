@@ -150,19 +150,27 @@ scripts/           seed + pricing tests (seed-secondary.sql seeds two sample lot
   Art. Optical Protocol, B2B Staging and Private Vault remain placeholder pages.
   **Order Custom Art** is the unchanged flow from the original site (persisted
   to D1 + localStorage).
-- **Secondary Exchange (Phase 1)**: "The Second Act." is a public auction
-  marketplace page styled with the site's own tokens. Its data lives in its own
+- **Secondary Exchange**: "The Second Act." is a public auction marketplace page
+  styled with the site's own tokens, split into section components under
+  `src/components/secondary/` (lazy-loaded page chunk). Its data lives in its own
   databases — `SECONDARY_DB` (consignors, submissions, artworks, lot_images,
   lots, bids, condition reports, valuations, provenance, insurance, orders,
   shipments, ledger) and `SECONDARY_PANEL_DB` (panel members, applications,
   insurers, valuation panelists) — sharing customers only by Clerk user id, with
-  no cross-database foreign keys. Phase 1 ships the page, schema and public lots
-  API (`GET /api/secondary/lots`, `GET /api/secondary/lots/:id`); submissions,
-  bidding, checkout and panel admin are deferred. Auction model: the Panel's
-  valuers set the minimum price (`base_price_paise`), bidders bid above it, the
-  highest bid at close wins, and every bid is stored in `bids`. Seed data adds
-  two live sample lots (SE-001 Barwe, SE-002 Gaitonde) with static artwork SVGs
-  under `public/secondary/lots/`.
+  no cross-database foreign keys. Auction model: the Panel's valuers set the
+  minimum price (`base_price_paise`), bidders bid above it, the highest bid at
+  close wins, and every bid is stored in `bids`. The shipped flow covers
+  consignor submissions with photo uploads, online bidding (lot modal with bid
+  form, masked public bid history and per-lot ledger timeline), escrow checkout
+  for the winning bidder (buyer's premium breakdown, test-mode payment verify,
+  escrow release on admin-confirmed delivery with commission + settlement), a
+  signed-in activity section (my bids / consignments / escrow orders), and admin
+  endpoints for submissions→lot conversion, lot lifecycle, valuations with panel
+  signatories, ledger entries, orders and the panel/insurer registries
+  (`/api/admin/secondary/*`). Seed data adds two live sample lots (SE-001 Barwe,
+  SE-002 Gaitonde) with static artwork SVGs under `public/secondary/lots/`.
+  Secondary payments run in test mode until real Razorpay keys are wired; lot
+  closing is a manual admin action.
 - **Certificate of Authenticity (CoA)**: each sold painting can have exactly one artist-issued CoA,
   generated from the seller's studio inventory (Certificate button). It is a printable PDF built from
   the artist/artwork/order record, with a Creative Nook reference and public artist ID. The artist

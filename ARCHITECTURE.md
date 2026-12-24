@@ -78,10 +78,30 @@ worker/src/
       panel-schema.ts separate Panel DB: panel_members, panel_applications, insurers,
                       valuation_panelists (valuationId references SECONDARY_DB, no cross-DB FK)
       client.ts       initSecondaryDb / initPanelDb Drizzle clients
-    data/repositories/
-      lots-repository.ts  public lot list/detail joins artwork + images + bid stats
-    domain/lots.ts        public lot listing/detail use cases
-    routes/secondary.ts   GET /api/secondary/lots, GET /api/secondary/lots/:id
+    data/
+      columns.ts      explicit column maps (no SELECT *)
+      panel-columns.ts
+      repositories/
+        lots-repository.ts      public lot list/detail (artwork + images + SQL bid aggregates)
+        consignors-repository.ts  upsert consignor from Clerk user
+        submissions-repository.ts
+        bids-repository.ts      insert/mark-outbid/highest/history/my-bids
+        orders-repository.ts    escrow orders + payment-finalized / escrow-release batches
+        ledger-repository.ts    ledger event append + public timeline
+        panel-repository.ts     panel members, insurers, valuation signatories
+        admin-secondary-repository.ts  admin lot listing, lot/artwork creation, valuations
+    domain/
+      lots.ts        public lot listing/detail use cases
+      submissions.ts create/list consignor submissions
+      bids.ts        placeBid guards (live, close time, own-lot, minimum+increment), bid history
+      orders.ts      checkout (winner-only, idempotent), payment verify, escrow release, listings
+      admin-secondary.ts  lot lifecycle (close→winner, unsold→pass-in), submission→lot conversion,
+                      valuations, admin ledger events, public ledger
+      panel-admin.ts panel member + insurer registry CRUD
+      money.ts, dates.ts  INR formatting + SQLite datetime helpers
+    routes/
+      secondary.ts       public lots/bids/ledger + signed-in submissions/bids/checkout/orders/uploads
+      admin-secondary.ts admin submissions/lots/ledger/valuations/orders/panel/insurers
   migrations/         primary D1 SQL migrations (0000 initial … 0005 certificates)
   migrations-secondary/  SECONDARY_DB migrations (0000 initial)
   migrations-panel/      SECONDARY_PANEL_DB migrations (0000 initial)
@@ -157,17 +177,25 @@ Browser
   PDF (pdf-lib) carries no marketplace logo, seal, signature, QR or verified mark; Creative Nook
   (Jnaanavis Consultancy Private Limited) appears only in the Section 5 sales-intermediary
   statement. The artist prints, hand-signs and includes it with the painting at dispatch.
-- **Secondary Exchange isolation (Phase 1).** The secondary marketplace has its own D1 database
+- **Secondary Exchange isolation (Phase 1 + Phase 2).** The secondary marketplace has its own D1 database
   (`SECONDARY_DB`) and its own schema (`worker/src/secondary/db/schema.ts`); the independent Panel
   registry lives in a third D1 (`SECONDARY_PANEL_DB`, `panel-schema.ts`). Customers are shared only
   as Clerk user ids (`consignors.clerk_user_id`, `bids.bidder_clerk_user_id`,
   `orders.buyer_clerk_user_id`), never via cross-database foreign keys or SQL joins. Money is
   integer paise. The auction model stores the valuers' minimum as `lots.base_price_paise`; buyer
   premium (1250 bps) and seller commission (1000 bps) default per lot; every bid is a row in
-  `bids`; the highest bid at close wins. Phase 1 exposes public, read-only lot endpoints returning
-  artwork + images + bid stats and hides `draft`/`withdrawn` lots. Submissions, bidding,
-  checkout and Panel admin are deferred. The frontend `SecondaryExchange` page uses static copy
-  (site tokens) with live lots fetched from the API and two seeded sample lots.
+  `bids`; the highest bid at close wins. Phase 2 adds the full flow: consignor submissions with
+  photo uploads (any signed-in user, `secondary-submissions/` R2 prefix), online bid placement with
+  guards (live lot, close time, own-consignment block, opening bid + increment minimum, masked
+  public history, every bid written to the ledger), escrow checkout (winner-only, idempotent
+  orders, Razorpay test-mode verify reusing the main service, one D1 batch for paid→lot sold→bid
+  winning, admin `delivered` action releasing escrow with commission + net-to-consignor recorded),
+  a public per-lot ledger timeline, and admin endpoints for submissions→lot conversion, lot
+  lifecycle, valuations (with panel signatories), ledger entries, orders and the panel/insurer
+  registries. The frontend `SecondaryExchange` page is split into section components
+  (`src/components/secondary/`) with a lot-detail modal (online bidding UI, bid history, ledger),
+  a submission modal, a checkout/escrow modal and a signed-in activity section; the page itself is
+  a lazy-loaded chunk.
 - **Accessibility.** Skip-to-content link, `<main>` landmark, `:focus-visible` outline, semantic
   dialog roots (`role="dialog" aria-modal="true"`) with focus trap / Escape / scroll lock / focus
   restore via `useModalA11y`, alt text on images and lazy-loading (`loading="lazy" decoding="async"`)
@@ -177,7 +205,10 @@ Browser
 
 - `npm test` runs Vitest: unit tests (pricing, taxonomy, CoA) and Miniflare-based API integration
   tests (envelope, security headers, validation codes, CORS, webhooks, media 404, rate limiting,
-  Secondary Exchange lots list/detail/draft-hiding and isolation from the primary catalog).
+  Secondary Exchange lots list/detail/draft-hiding, isolation from the primary catalog, and the
+  Phase 2 domain flows: bid guards and minimums, own-consignment and close-time blocks,
+  submissions, close→winning bid, checkout totals, test-mode payment verify, escrow release with
+  settlement math, ledger events, panel registry and submission→lot conversion).
 - `npm run typecheck` runs strict frontend `tsc -b` + worker `tsc --noEmit`.
 - `npm run lint` (oxlint, 0 errors), `npm run format:check` (Prettier), `npm run build`.
 - Live smoke tests were run against the deployed Worker for auth, seller/KYC gating, upload
@@ -196,7 +227,10 @@ Browser
   Tailwind className strings that cannot be wrapped automatically.
 - Some React Compiler advisories remain as oxlint warnings (purity / set-state-in-effect in
   pre-existing components); there are no lint errors.
-- Secondary Exchange Phase 1 is public/read-only: the page, schema and public lots API are live,
-  while submissions, bid placement, checkout, ledger/panel admin endpoints and panel-member
-  management are not yet implemented. The page's marketing copy and fee examples are static;
-  the two sample lots and artwork SVGs are demo data in the secondary database.
+- Secondary Exchange payments run in test mode until real Razorpay keys + webhook handling are
+  wired for the secondary flow (the verify endpoint checks the HMAC when keys are configured).
+  GST on the secondary flow is recorded as 0 (`orders.gst_paise`) pending a tax treatment decision.
+- Secondary lot closing is a manual admin action (`PATCH /api/admin/secondary/lots/:id` →
+  `closed`); there is no scheduled auto-close, outbid/close email notifications, or Shiprocket
+  delivery tracking for secondary orders (delivery confirmation is the admin `delivered` action).
+- Secondary admin operations are API-only for now; no admin UI tab has been built yet.

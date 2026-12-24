@@ -27,7 +27,7 @@ import FilterSidebar, {
   type CatalogFilters,
 } from './components/FilterSidebar';
 import CustomArtForm from './components/CustomArtForm';
-import SecondaryExchange from './components/SecondaryExchange';
+const SecondaryExchange = lazy(() => import('./components/SecondaryExchange'));
 import ProfileModal from './components/ProfileModal';
 import PlaceholderPage from './components/PlaceholderPage';
 import { api } from './lib/api';
@@ -525,7 +525,14 @@ export default function App() {
             onBackToGallery={() => setCurrentView('gallery')}
           />
         ) : currentView === 'secondary_exchange' ? (
-          <SecondaryExchange onExploreArtwork={() => setCurrentView('gallery')} />
+          <Suspense fallback={null}>
+            <SecondaryExchange
+              onExploreArtwork={() => setCurrentView('gallery')}
+              isLoggedIn={isLoggedIn}
+              getToken={getToken}
+              onRequestLogin={() => setAuthModalOpen(true)}
+            />
+          </Suspense>
         ) : currentView === 'optical_protocol' ||
           currentView === 'b2b_staging' ||
           currentView === 'private_vault' ? (
