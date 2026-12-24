@@ -10,6 +10,20 @@ database_name = "creativenook-db"
 database_id = "3a31af27-ad8c-4131-9f50-c0f624356e8e"
 migrations_dir = "worker/migrations"
 
+# Secondary Exchange — its own D1 database (artworks, lots, bids, ledger…)
+[[d1_databases]]
+binding = "SECONDARY_DB"
+database_name = "creativenook-secondary-db"
+database_id = "77100af8-294b-4f05-a2c3-9599c5ae89ef"
+migrations_dir = "worker/migrations-secondary"
+
+# Secondary Exchange panel / partners directory — separate D1 database
+[[d1_databases]]
+binding = "SECONDARY_PANEL_DB"
+database_name = "creativenook-secondary-panel-db"
+database_id = "648dab5a-82ab-4b08-8a28-711b8bdfbe75"
+migrations_dir = "worker/migrations-panel"
+
 # R2 bucket for artwork images (create via: wrangler r2 bucket create creativenook-media)
 [[r2_buckets]]
 binding = "MEDIA"

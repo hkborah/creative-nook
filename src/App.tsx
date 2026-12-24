@@ -27,6 +27,7 @@ import FilterSidebar, {
   type CatalogFilters,
 } from './components/FilterSidebar';
 import CustomArtForm from './components/CustomArtForm';
+import SecondaryExchange from './components/SecondaryExchange';
 import ProfileModal from './components/ProfileModal';
 import PlaceholderPage from './components/PlaceholderPage';
 import { api } from './lib/api';
@@ -103,6 +104,10 @@ export default function App() {
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
   const [currentView, setCurrentView] = useState<PageView>('gallery');
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentView]);
   const [pendingCustomArt, setPendingCustomArt] = useState(false);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -519,8 +524,9 @@ export default function App() {
             getToken={getToken}
             onBackToGallery={() => setCurrentView('gallery')}
           />
-        ) : currentView === 'secondary_exchange' ||
-          currentView === 'optical_protocol' ||
+        ) : currentView === 'secondary_exchange' ? (
+          <SecondaryExchange onExploreArtwork={() => setCurrentView('gallery')} />
+        ) : currentView === 'optical_protocol' ||
           currentView === 'b2b_staging' ||
           currentView === 'private_vault' ? (
           <PlaceholderPage page={currentView} onBackToGallery={() => setCurrentView('gallery')} />

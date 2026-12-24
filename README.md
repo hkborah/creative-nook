@@ -11,7 +11,7 @@ Razorpay payments, Shiprocket dispatch, and the new institutional taxonomy.
 | Frontend  | Vite + React 19 + Tailwind CSS 4 (state-driven SPA, no router) |
 | Auth      | Clerk — email+password and Google (roles: `buyer` / `seller` / `admin`) |
 | API       | Cloudflare Worker (Hono) at `/api/*` — the only place pricing math runs |
-| Database  | Cloudflare D1 (SQLite) via Drizzle ORM |
+| Database  | Cloudflare D1 (SQLite) via Drizzle ORM — primary `DB`, plus isolated Secondary Exchange (`SECONDARY_DB`) and Panel registry (`SECONDARY_PANEL_DB`) databases |
 | Images    | Cloudflare R2 (artwork photos, verso scans) |
 | Payments  | Razorpay — orders created server-side, webhook is the source of truth |
 | Dispatch  | Shiprocket — pickup from artist's address, CN absorbs the cost |
@@ -44,6 +44,11 @@ npx wrangler dev --port 8787
 
 # 2. Optional: seed demo artworks (dev only)
 npx wrangler d1 execute creativenook-db --local --file=scripts/seed-demo.sql
+
+# 2b. Secondary Exchange databases (own D1s) + two sample lots
+npx wrangler d1 migrations apply creativenook-secondary-db --local
+npx wrangler d1 migrations apply creativenook-secondary-panel-db --local
+npx wrangler d1 execute creativenook-secondary-db --local --file=scripts/seed-secondary.sql
 
 # 3. Frontend (proxies /api → :8787)
 npm run dev            # http://localhost:5173
@@ -91,9 +96,14 @@ and the client-side verify finalizes the order; Shiprocket returns test IDs.
 
 ```bash
 wrangler d1 create creativenook-db        # copy the id into wrangler.toml
+wrangler d1 create creativenook-secondary-db        # SECONDARY_DB binding
+wrangler d1 create creativenook-secondary-panel-db  # SECONDARY_PANEL_DB binding (Panel registry)
 wrangler r2 bucket create creativenook-media
 wrangler kv namespace create creativenook-kv  # copy the id into wrangler.toml
 wrangler d1 migrations apply creativenook-db --remote
+wrangler d1 migrations apply creativenook-secondary-db --remote
+wrangler d1 migrations apply creativenook-secondary-panel-db --remote
+wrangler d1 execute creativenook-secondary-db --remote --file=scripts/seed-secondary.sql
 wrangler secret put CLERK_SECRET_KEY
 # ... all other secrets
 wrangler deploy
@@ -120,8 +130,11 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the module map, data flow and decis
 shared/            pricing engine + taxonomy (used by both frontend & Worker)
 src/               React SPA (ported components, design tokens in index.css)
 worker/src/        Hono API: routes/, db/ (Drizzle schema), services/ (Razorpay, Shiprocket)
+worker/src/secondary/  Secondary Exchange module (own routes/domain/repositories + Drizzle schemas)
 worker/migrations/ D1 SQL migrations (drizzle-kit generate)
-scripts/           seed + pricing tests
+worker/migrations-secondary/  Secondary Exchange D1 migrations (own database)
+worker/migrations-panel/      Panel registry D1 migrations (separate database)
+scripts/           seed + pricing tests (seed-secondary.sql seeds two sample lots)
 ```
 
 ## Business notes
@@ -133,9 +146,23 @@ scripts/           seed + pricing tests
   5L plus). Catalog has exactly 5 filter controls: Medium · Format · Valuation
   Band · Scale · Availability (Live in Drop 01 / Collector Resale / B2B Staged).
   The exclusion list from the original brief has been removed.
-- **Nav**: Drop 01 (live catalog) + placeholder pages for Secondary Exchange,
-  Optical Protocol, B2B Staging, Private Vault. **Order Custom Art** is the
-  unchanged flow from the original site (persisted to D1 + localStorage).
+- **Nav**: Explore Artwork (live catalog) + Secondary Exchange + Order Custom
+  Art. Optical Protocol, B2B Staging and Private Vault remain placeholder pages.
+  **Order Custom Art** is the unchanged flow from the original site (persisted
+  to D1 + localStorage).
+- **Secondary Exchange (Phase 1)**: "The Second Act." is a public auction
+  marketplace page styled with the site's own tokens. Its data lives in its own
+  databases — `SECONDARY_DB` (consignors, submissions, artworks, lot_images,
+  lots, bids, condition reports, valuations, provenance, insurance, orders,
+  shipments, ledger) and `SECONDARY_PANEL_DB` (panel members, applications,
+  insurers, valuation panelists) — sharing customers only by Clerk user id, with
+  no cross-database foreign keys. Phase 1 ships the page, schema and public lots
+  API (`GET /api/secondary/lots`, `GET /api/secondary/lots/:id`); submissions,
+  bidding, checkout and panel admin are deferred. Auction model: the Panel's
+  valuers set the minimum price (`base_price_paise`), bidders bid above it, the
+  highest bid at close wins, and every bid is stored in `bids`. Seed data adds
+  two live sample lots (SE-001 Barwe, SE-002 Gaitonde) with static artwork SVGs
+  under `public/secondary/lots/`.
 - **Certificate of Authenticity (CoA)**: each sold painting can have exactly one artist-issued CoA,
   generated from the seller's studio inventory (Certificate button). It is a printable PDF built from
   the artist/artwork/order record, with a Creative Nook reference and public artist ID. The artist

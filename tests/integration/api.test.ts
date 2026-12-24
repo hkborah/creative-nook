@@ -26,7 +26,7 @@ beforeAll(async () => {
       scriptPath: path.join(OUT_DIR, 'index.js'),
       modulesRoot: OUT_DIR,
       compatibilityDate: '2025-06-01',
-      d1Databases: ['DB'],
+      d1Databases: ['DB', 'SECONDARY_DB', 'SECONDARY_PANEL_DB'],
       kvNamespaces: ['KV'],
       r2Buckets: ['MEDIA'],
       bindings: {
@@ -43,20 +43,49 @@ beforeAll(async () => {
       },
     }),
   );
-  const db = await mf.getD1Database('DB');
-  const migrationsDir = path.join(ROOT, 'worker/migrations');
-  for (const file of fs
-    .readdirSync(migrationsDir)
-    .filter((f) => f.endsWith('.sql'))
-    .sort()) {
-    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
-    for (const stmt of sql
-      .split('--> statement-breakpoint')
-      .map((s) => s.trim())
-      .filter(Boolean)) {
-      await db.prepare(stmt).run();
+  const applyMigrations = async (binding: string, dir: string) => {
+    const db = await mf.getD1Database(binding);
+    for (const file of fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith('.sql'))
+      .sort()) {
+      const sql = fs.readFileSync(path.join(dir, file), 'utf8');
+      for (const stmt of sql
+        .split('--> statement-breakpoint')
+        .map((s) => s.trim())
+        .filter(Boolean)) {
+        await db.prepare(stmt).run();
+      }
     }
+    return db;
+  };
+
+  await applyMigrations('DB', path.join(ROOT, 'worker/migrations'));
+  const secondaryDb = await applyMigrations(
+    'SECONDARY_DB',
+    path.join(ROOT, 'worker/migrations-secondary'),
+  );
+  await applyMigrations('SECONDARY_PANEL_DB', path.join(ROOT, 'worker/migrations-panel'));
+
+  // Seed the two demo lots into the separate secondary database.
+  const seedSql = fs.readFileSync(path.join(ROOT, 'scripts/seed-secondary.sql'), 'utf8');
+  for (const stmt of seedSql
+    .split('--> statement-breakpoint')
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    await secondaryDb.prepare(stmt).run();
   }
+  // A draft lot must never be exposed publicly.
+  await secondaryDb
+    .prepare(
+      "INSERT INTO artworks (id, artist_name, title, medium) VALUES (3, 'Draft Artist', 'Unseen Work', 'Oil')",
+    )
+    .run();
+  await secondaryDb
+    .prepare(
+      "INSERT INTO lots (id, lot_no, artwork_id, base_price_paise, status) VALUES (3, 'SE-003', 3, 5000000, 'draft')",
+    )
+    .run();
 });
 
 afterAll(async () => {
@@ -165,6 +194,79 @@ describe('API integration (Miniflare + D1 + KV + R2)', () => {
       headers: { Origin: 'https://evil.example' },
     });
     expect(denied.headers.get('access-control-allow-origin')).toBeNull();
+  });
+
+  it('serves public secondary lots from the separate secondary database', async () => {
+    const list = await api('/api/secondary/lots');
+    expect(list.status).toBe(200);
+    const body = (await list.json()) as {
+      data: {
+        lots: Array<{
+          lotNo: string;
+          status: string;
+          basePricePaise: number;
+          estimateLowPaise: number | null;
+          estimateHighPaise: number | null;
+          bidIncrementPaise: number;
+          buyerPremiumBps: number;
+          sellerCommissionBps: number;
+          bidCount: number;
+          highestBidPaise: number | null;
+          closesAt: string | null;
+          artwork: { artistName: string; title: string; year: string | null };
+          images: Array<{ url: string }>;
+        }>;
+      };
+      error: null;
+    };
+    expect(body.error).toBeNull();
+    expect(body.data.lots).toHaveLength(2);
+    const first = body.data.lots[0];
+    expect(first).toMatchObject({
+      lotNo: 'SE-001',
+      status: 'live',
+      basePricePaise: 120_000_000,
+      estimateLowPaise: 120_000_000,
+      estimateHighPaise: 180_000_000,
+      bidIncrementPaise: 5_000_000,
+      buyerPremiumBps: 1250,
+      sellerCommissionBps: 1000,
+      bidCount: 0,
+      highestBidPaise: null,
+    });
+    expect(first.artwork.artistName).toBe('Prabhakar Barwe');
+    expect(first.artwork.title).toBe('The Cloud Series');
+    expect(first.artwork.year).toBe('1994');
+    expect(first.images[0]?.url).toBe('/secondary/lots/barwe.svg');
+    expect(first.closesAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    expect(body.data.lots[1].lotNo).toBe('SE-002');
+    expect(body.data.lots[1].artwork.artistName).toBe('V. S. Gaitonde');
+  });
+
+  it('serves secondary lot detail and hides draft lots', async () => {
+    const detail = await api('/api/secondary/lots/1');
+    expect(detail.status).toBe(200);
+    const detailBody = (await detail.json()) as {
+      data: { lot: { lotNo: string; artwork: { title: string } } };
+    };
+    expect(detailBody.data.lot.lotNo).toBe('SE-001');
+    expect(detailBody.data.lot.artwork.title).toBe('The Cloud Series');
+
+    const draft = await api('/api/secondary/lots/3');
+    expect(draft.status).toBe(404);
+    expect(((await draft.json()) as { error: { code: string } }).error.code).toBe('LOT_NOT_FOUND');
+
+    const bad = await api('/api/secondary/lots/abc');
+    expect(bad.status).toBe(400);
+    const missing = await api('/api/secondary/lots/9999');
+    expect(missing.status).toBe(404);
+  });
+
+  it('keeps secondary lots out of the primary artwork catalog', async () => {
+    const res = await api('/api/artworks?page=1&limit=10');
+    const body = (await res.json()) as { meta: { total: number }; data: { artworks: unknown[] } };
+    expect(body.meta.total).toBe(0);
+    expect(body.data.artworks).toEqual([]);
   });
 
   it('rejects unsigned Razorpay webhooks', async () => {

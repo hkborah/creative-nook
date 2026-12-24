@@ -10,6 +10,10 @@ export function initDb(d1: D1Database): DB {
 
 export interface Env {
   DB: D1Database;
+  /** Secondary Exchange database (artworks, lots, bids, orders, ledger). */
+  SECONDARY_DB: D1Database;
+  /** Secondary Exchange panel members / insurers directory database. */
+  SECONDARY_PANEL_DB: D1Database;
   MEDIA: R2Bucket;
   KV: KVNamespace;
   CN_ADMIN_EMAIL: string;

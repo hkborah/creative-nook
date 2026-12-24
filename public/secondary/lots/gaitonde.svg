@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Untitled, 1968 — abstract ink and wash on paper with deep blue-black brush forms">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2ead9"/>
+      <stop offset="1" stop-color="#e4d6bd"/>
+    </linearGradient>
+    <linearGradient id="ink1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2436"/>
+      <stop offset="1" stop-color="#0d1220"/>
+    </linearGradient>
+    <linearGradient id="wash" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3d5a80"/>
+      <stop offset="1" stop-color="#1b2436"/>
+    </linearGradient>
+    <filter id="bleed" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#paper)"/>
+  <rect x="70" y="90" width="660" height="820" fill="#f7f1e4" opacity="0.65"/>
+  <!-- soft ink bleeds -->
+  <g filter="url(#bleed)" opacity="0.55">
+    <ellipse cx="300" cy="380" rx="210" ry="150" fill="#3d5a80"/>
+    <ellipse cx="540" cy="620" rx="180" ry="130" fill="#1b2436"/>
+    <ellipse cx="280" cy="700" rx="130" ry="90" fill="#c87a5a"/>
+  </g>
+  <!-- central monolith brush form -->
+  <path d="M350 220c40-26 96-22 128 12 34 36 42 96 30 160-10 56-40 98-48 148-10 62 14 110 2 148-16 48-70 54-104 24-36-32-44-92-34-152 10-62 40-108 44-156 4-54-14-102-18-134Z" fill="url(#ink1)"/>
+  <!-- calligraphic bars -->
+  <rect x="180" y="450" width="140" height="34" rx="17" fill="#1b2436" opacity="0.92" transform="rotate(-18 250 467)"/>
+  <rect x="470" y="330" width="160" height="30" rx="15" fill="url(#wash)" opacity="0.9" transform="rotate(24 550 345)"/>
+  <rect x="430" y="690" width="170" height="26" rx="13" fill="#1b2436" opacity="0.85" transform="rotate(-8 515 703)"/>
+  <circle cx="250" cy="250" r="26" fill="#c87a5a" opacity="0.9"/>
+  <circle cx="585" cy="520" r="16" fill="#1b2436" opacity="0.8"/>
+  <circle cx="225" cy="810" r="22" fill="url(#wash)" opacity="0.85"/>
+  <rect x="140" y="880" width="520" height="2" fill="#1b2436" opacity="0.4"/>
+  <text x="70" y="82" font-family="Georgia, 'Times New Roman', serif" font-size="26" fill="#1b2436" letter-spacing="3">UNTITLED</text>
+  <text x="70" y="114" font-family="Georgia, 'Times New Roman', serif" font-size="17" fill="#4a4a52" letter-spacing="2">1968 · INK AND WASH ON PAPER · 22 × 30 IN</text>
+</svg>

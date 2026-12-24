@@ -6,7 +6,7 @@
 |---|---|---|
 | Frontend SPA | Vite + React 19 + TypeScript (strict) + Tailwind CSS 4 | `src/` |
 | API | Cloudflare Worker (Hono) | `worker/src/` |
-| Database | Cloudflare D1 (SQLite) via Drizzle ORM | `worker/src/db/`, `worker/migrations/` |
+| Database | Cloudflare D1 (SQLite) via Drizzle ORM: primary `DB`, Secondary Exchange `SECONDARY_DB`, Panel registry `SECONDARY_PANEL_DB` | `worker/src/db/`, `worker/src/secondary/db/`, `worker/migrations*/` |
 | Media | Cloudflare R2 (served through the Worker at `/media/*`) | `worker/src/routes/misc.ts` |
 | Shared domain logic | Pricing engine + institutional taxonomy | `shared/` |
 | Auth | Clerk (Core 3, `@clerk/react` v6 / `@clerk/backend` v3) | `src/main.tsx`, `worker/src/auth.ts` |
@@ -64,13 +64,27 @@ worker/src/
       orders-repository.ts (orders+invoices+payouts), reviews-repository.ts,
       custom-requests-repository.ts, settings-repository.ts, idempotency-repository.ts
   db/
-    client.ts         Drizzle D1 client + Env typing
+    client.ts         Drizzle D1 client + Env typing (DB, SECONDARY_DB, SECONDARY_PANEL_DB, MEDIA, KV)
     schema.ts         Drizzle schema (users, sellers, artworks, orders, payouts, invoices,
                       custom_requests, reviews, settings, idempotency_keys)
   routes/             HTTP boundary only: Zod validation → domain → ok()/fail()
   services/           external adapters (Razorpay HMAC/orders, Shiprocket token/rates/dispatch)
     coa-pdf.ts        pdf-lib certificate renderer (artist-issued, no marketplace marks)
-  migrations/         D1 SQL migrations (0000 initial, 0001 idempotency_keys)
+  secondary/          Secondary Exchange module (own isolated databases)
+    db/
+      schema.ts       secondary D1: consignors, submissions, artworks, lot_images, lots, bids,
+                      condition_reports, valuations, provenance_records, insurance_policies,
+                      orders, shipments, ledger_events, secondary_settings
+      panel-schema.ts separate Panel DB: panel_members, panel_applications, insurers,
+                      valuation_panelists (valuationId references SECONDARY_DB, no cross-DB FK)
+      client.ts       initSecondaryDb / initPanelDb Drizzle clients
+    data/repositories/
+      lots-repository.ts  public lot list/detail joins artwork + images + bid stats
+    domain/lots.ts        public lot listing/detail use cases
+    routes/secondary.ts   GET /api/secondary/lots, GET /api/secondary/lots/:id
+  migrations/         primary D1 SQL migrations (0000 initial … 0005 certificates)
+  migrations-secondary/  SECONDARY_DB migrations (0000 initial)
+  migrations-panel/      SECONDARY_PANEL_DB migrations (0000 initial)
 ```
 
 ## Request flow
@@ -143,6 +157,17 @@ Browser
   PDF (pdf-lib) carries no marketplace logo, seal, signature, QR or verified mark; Creative Nook
   (Jnaanavis Consultancy Private Limited) appears only in the Section 5 sales-intermediary
   statement. The artist prints, hand-signs and includes it with the painting at dispatch.
+- **Secondary Exchange isolation (Phase 1).** The secondary marketplace has its own D1 database
+  (`SECONDARY_DB`) and its own schema (`worker/src/secondary/db/schema.ts`); the independent Panel
+  registry lives in a third D1 (`SECONDARY_PANEL_DB`, `panel-schema.ts`). Customers are shared only
+  as Clerk user ids (`consignors.clerk_user_id`, `bids.bidder_clerk_user_id`,
+  `orders.buyer_clerk_user_id`), never via cross-database foreign keys or SQL joins. Money is
+  integer paise. The auction model stores the valuers' minimum as `lots.base_price_paise`; buyer
+  premium (1250 bps) and seller commission (1000 bps) default per lot; every bid is a row in
+  `bids`; the highest bid at close wins. Phase 1 exposes public, read-only lot endpoints returning
+  artwork + images + bid stats and hides `draft`/`withdrawn` lots. Submissions, bidding,
+  checkout and Panel admin are deferred. The frontend `SecondaryExchange` page uses static copy
+  (site tokens) with live lots fetched from the API and two seeded sample lots.
 - **Accessibility.** Skip-to-content link, `<main>` landmark, `:focus-visible` outline, semantic
   dialog roots (`role="dialog" aria-modal="true"`) with focus trap / Escape / scroll lock / focus
   restore via `useModalA11y`, alt text on images and lazy-loading (`loading="lazy" decoding="async"`)
@@ -150,8 +175,9 @@ Browser
 
 ## Verification
 
-- `npm test` runs Vitest: unit tests (pricing, taxonomy) and Miniflare-based API integration tests
-  (envelope, security headers, validation codes, CORS, webhooks, media 404, rate limiting).
+- `npm test` runs Vitest: unit tests (pricing, taxonomy, CoA) and Miniflare-based API integration
+  tests (envelope, security headers, validation codes, CORS, webhooks, media 404, rate limiting,
+  Secondary Exchange lots list/detail/draft-hiding and isolation from the primary catalog).
 - `npm run typecheck` runs strict frontend `tsc -b` + worker `tsc --noEmit`.
 - `npm run lint` (oxlint, 0 errors), `npm run format:check` (Prettier), `npm run build`.
 - Live smoke tests were run against the deployed Worker for auth, seller/KYC gating, upload
@@ -170,3 +196,7 @@ Browser
   Tailwind className strings that cannot be wrapped automatically.
 - Some React Compiler advisories remain as oxlint warnings (purity / set-state-in-effect in
   pre-existing components); there are no lint errors.
+- Secondary Exchange Phase 1 is public/read-only: the page, schema and public lots API are live,
+  while submissions, bid placement, checkout, ledger/panel admin endpoints and panel-member
+  management are not yet implemented. The page's marketing copy and fee examples are static;
+  the two sample lots and artwork SVGs are demo data in the secondary database.
