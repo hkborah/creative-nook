@@ -22,7 +22,7 @@ const FAQS = [
   },
   {
     q: 'What does the buyer pay?',
-    a: 'The winning bid, plus a 12.5% buyer’s premium. Applicable taxes and insured delivery are quoted separately and shown before payment.',
+    a: 'The winning bid, plus a 12.5% buyer’s premium. Insured delivery and courier charges are covered by Creative Nook. Applicable taxes are shown before payment.',
   },
   {
     q: 'How do payment and release work?',

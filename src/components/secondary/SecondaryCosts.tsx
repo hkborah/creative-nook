@@ -70,7 +70,7 @@ export default function SecondaryCosts({
                 {[
                   'Added to the winning bid at checkout.',
                   'Shown on every lot before you bid.',
-                  'Insured delivery quoted separately to your address.',
+                  'Insured delivery and courier charges are covered by Creative Nook.',
                   'Funds held in escrow until the sale is settled.',
                 ].map((line) => (
                   <li key={line} className="flex gap-3">
@@ -120,7 +120,7 @@ export default function SecondaryCosts({
               Seller receives the exact amount as contracted prior to listing. Sellers may want to
               maximize returns, and we agree: the contracted payout or an upside share can be
               negotiated with the Panel before the work is listed. Example figures exclude
-              applicable taxes and delivery.
+              applicable taxes. Creative Nook covers insured delivery and courier charges.
             </p>
           </div>
         </div>
