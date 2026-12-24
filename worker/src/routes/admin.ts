@@ -66,7 +66,7 @@ app.get('/api/admin/invoices', async (c) => {
   return ok(c, await admin.listAdminInvoices(db));
 });
 
-/** KYC audit — approve or reject a seller. */
+/** KYC audit - approve or reject a seller. */
 app.patch('/api/admin/sellers/:userId/kyc', async (c) => {
   const db = initDb(c.env.DB);
   const userId = parseOrThrow(z.string().min(1).max(200), c.req.param('userId'));
@@ -81,7 +81,7 @@ app.patch('/api/admin/payouts/:id/paid', async (c) => {
   return ok(c, await admin.markPayoutPaid(db, id));
 });
 
-/** Inventory/SKU control — status + availability overrides. */
+/** Inventory/SKU control - status + availability overrides. */
 app.patch('/api/admin/artworks/:id', async (c) => {
   const db = initDb(c.env.DB);
   const id = parseOrThrow(idSchema, c.req.param('id'));

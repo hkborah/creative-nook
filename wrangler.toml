@@ -1,4 +1,4 @@
-# Creative Nook — Cloudflare configuration
+# Creative Nook - Cloudflare configuration
 name = "creativenook-api"
 main = "worker/src/index.ts"
 compatibility_date = "2025-06-01"
@@ -10,14 +10,14 @@ database_name = "creativenook-db"
 database_id = "3a31af27-ad8c-4131-9f50-c0f624356e8e"
 migrations_dir = "worker/migrations"
 
-# Secondary Exchange — its own D1 database (artworks, lots, bids, ledger…)
+# Secondary Exchange - its own D1 database (artworks, lots, bids, ledger…)
 [[d1_databases]]
 binding = "SECONDARY_DB"
 database_name = "creativenook-secondary-db"
 database_id = "77100af8-294b-4f05-a2c3-9599c5ae89ef"
 migrations_dir = "worker/migrations-secondary"
 
-# Secondary Exchange panel / partners directory — separate D1 database
+# Secondary Exchange panel / partners directory - separate D1 database
 [[d1_databases]]
 binding = "SECONDARY_PANEL_DB"
 database_name = "creativenook-secondary-panel-db"
@@ -35,13 +35,13 @@ binding = "KV"
 id = "fcf64e6d321442ca9c835c11cbed5ef2"
 
 [vars]
-# Creative Nook settings — the platform operator (superadmin) email.
+# Creative Nook settings - the platform operator (superadmin) email.
 CN_ADMIN_EMAIL = "hkborah@gmail.com"
 # Additional admin emails, comma-separated. CN_ADMIN_EMAIL stays the superadmin.
 CN_ADMIN_EMAILS = "ashna.mishra@creativenook.in"
 # Fallbacks so the Worker boots without secrets.
 # Note: values supplied as Worker secrets (wrangler secret put) must NOT also be
-# listed here — Cloudflare rejects a secret whose binding name already exists.
+# listed here - Cloudflare rejects a secret whose binding name already exists.
 RAZORPAY_KEY_ID = "rzp_test_fallback"
 RAZORPAY_KEY_SECRET = "rzp_secret_fallback"
 RAZORPAY_WEBHOOK_SECRET = ""

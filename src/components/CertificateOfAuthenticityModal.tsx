@@ -65,7 +65,7 @@ export default function CertificateOfAuthenticityModal({
         );
         if (!cancelled) setCertificate(data.certificate);
       } catch (err) {
-        // 404 (COA_NOT_FOUND) means no certificate yet — show the generation form.
+        // 404 (COA_NOT_FOUND) means no certificate yet - show the generation form.
         if (!cancelled && !(err instanceof ApiError && err.status === 404)) {
           setError(err instanceof Error ? err.message : 'Could not load the certificate status.');
         }
@@ -168,7 +168,7 @@ export default function CertificateOfAuthenticityModal({
           <h2 className="font-display text-2xl">Certificate of Authenticity</h2>
         </div>
         <p className="text-xs opacity-70 leading-relaxed mb-5">
-          {artwork.title} — issued by you as the artist. Print it, sign it by hand and include it
+          {artwork.title} - issued by you as the artist. Print it, sign it by hand and include it
           with the painting when dispatching.
         </p>
 

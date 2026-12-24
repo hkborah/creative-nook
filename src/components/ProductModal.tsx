@@ -71,7 +71,7 @@ const ShippingEstimator = () => {
       </div>
       <p className="text-xs opacity-70 mb-4 leading-relaxed">
         Enter your Zip / Postal code to calculate transit time via Shiprocket. Shipping is
-        complimentary — covered by Creative Nook.
+        complimentary - covered by Creative Nook.
       </p>
       <form onSubmit={handleEstimate} className="flex gap-2">
         <input
@@ -369,7 +369,7 @@ export default function ProductModal({
               >
                 {product.status !== 'live'
                   ? 'Sold Out'
-                  : `Add to Cart — ${formatPaise(displayPrice)}`}
+                  : `Add to Cart - ${formatPaise(displayPrice)}`}
               </button>
 
               <div className="flex flex-col sm:flex-row gap-4 mb-12 border border-theme-border p-4 bg-theme-bg/30">

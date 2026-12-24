@@ -19,6 +19,8 @@ export interface PublicLot {
   status: string;
   /** Minimum price set by the Panel's valuers; bidding opens here. */
   basePricePaise: number;
+  /** Exact amount the seller is contracted to receive before listing. */
+  sellerContractedPaise: number;
   estimateLowPaise: number | null;
   estimateHighPaise: number | null;
   bidIncrementPaise: number;
@@ -26,6 +28,8 @@ export interface PublicLot {
   sellerCommissionBps: number;
   opensAt: string | null;
   closesAt: string | null;
+  closeMode: string;
+  closeAfterDays: number | null;
   bidCount: number;
   highestBidPaise: number | null;
   artwork: {
@@ -95,6 +99,7 @@ async function hydrate(
       lotNo: lot.lotNo,
       status: lot.status,
       basePricePaise: lot.basePricePaise,
+      sellerContractedPaise: lot.sellerContractedPaise,
       estimateLowPaise: lot.estimateLowPaise,
       estimateHighPaise: lot.estimateHighPaise,
       bidIncrementPaise: lot.bidIncrementPaise,
@@ -102,6 +107,8 @@ async function hydrate(
       sellerCommissionBps: lot.sellerCommissionBps,
       opensAt: lot.opensAt,
       closesAt: lot.closesAt,
+      closeMode: lot.closeMode,
+      closeAfterDays: lot.closeAfterDays,
       bidCount: stats?.count ?? 0,
       highestBidPaise: stats ? stats.highest : null,
       artwork: {

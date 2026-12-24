@@ -5,7 +5,7 @@ const PAGES: Record<string, { title: string; eyebrow: string; copy: string }> = 
   optical_protocol: {
     title: 'Optical Protocol',
     eyebrow: 'Authenticity, Scanned at the Speed of Light',
-    copy: "The Optical Protocol is Creative Nook's capture standard for Genesis Minting — high-resolution imaging of every surface, verso seal and archival seal. Protocol documentation will be published here.",
+    copy: "The Optical Protocol is Creative Nook's capture standard for Genesis Minting - high-resolution imaging of every surface, verso seal and archival seal. Protocol documentation will be published here.",
   },
   b2b_staging: {
     title: 'B2B Staging',

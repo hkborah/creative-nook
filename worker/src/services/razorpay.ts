@@ -2,7 +2,7 @@ import type { Env } from '../db/client';
 import { ExternalServiceError } from '../core/errors';
 
 /**
- * Razorpay service — server-side source of truth for amounts.
+ * Razorpay service - server-side source of truth for amounts.
  * All amounts in integer PAISE. Crypto via Web Crypto (Workers-native).
  */
 
@@ -52,7 +52,7 @@ export async function createRazorpayOrder(
 ): Promise<{ id: string; key_id: string }> {
   const cfg = razorpayEnv(env);
   if (!cfg.configured) {
-    // Test mode — boot-compatible mock so local/dev flows work without keys.
+    // Test mode - boot-compatible mock so local/dev flows work without keys.
     return { id: `order_mock_${Date.now()}`, key_id: cfg.keyId };
   }
   const auth = btoa(`${cfg.keyId}:${cfg.keySecret}`);
@@ -112,6 +112,6 @@ export async function transferToSeller(
 ): Promise<{ id: string | null; mode: 'route' | 'manual' }> {
   // Route transfers require linked accounts (RazorpayX / Route onboarding).
   // Without configuration we keep payouts in "released" state for the Finance
-  // desk to settle manually — the ledger remains the source of truth.
+  // desk to settle manually - the ledger remains the source of truth.
   return { id: null, mode: 'manual' };
 }

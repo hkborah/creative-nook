@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Clock } from 'lucide-react';
 import { formatPaise } from '../../../shared/pricing';
-import { estimateLabel, focusRing, formatPct, mediumLine, useCountdown } from './utils';
+import { focusRing, formatPct, mediumLine, useCountdown } from './utils';
 import SectionHeading from './SectionHeading';
 import type { SecondaryLot } from './types';
 
@@ -65,33 +65,37 @@ function LotCard({ lot, onOpen }: { lot: SecondaryLot; onOpen: (lot: SecondaryLo
           </p>
         ) : null}
 
-        <dl className="grid grid-cols-2 gap-px bg-theme-border border border-theme-border mb-5">
+        <dl className="grid grid-cols-2 gap-px bg-theme-border border border-theme-border mb-4">
           <div className="bg-theme-bg p-4">
-            <dt className="text-[10px] uppercase tracking-[0.16em] opacity-60 mb-1">
-              {lot.highestBidPaise != null ? 'Current bid' : 'Opening bid'}
-            </dt>
-            <dd className="font-display text-xl sm:text-2xl">{formatPaise(currentBid)}</dd>
+            <dt className="text-[10px] uppercase tracking-[0.16em] opacity-60 mb-1">Opening bid</dt>
+            <dd className="font-display text-xl sm:text-2xl">{formatPaise(lot.basePricePaise)}</dd>
+            <dd className="text-[11px] opacity-60 mt-1">Panel minimum</dd>
+          </div>
+          <div className="bg-theme-bg p-4">
+            <dt className="text-[10px] uppercase tracking-[0.16em] opacity-60 mb-1">Current bid</dt>
+            <dd className="font-display text-xl sm:text-2xl leading-tight">
+              {formatPaise(currentBid)}
+            </dd>
             <dd className="text-[11px] opacity-60 mt-1">
               {lot.bidCount > 0
                 ? `${lot.bidCount} ${lot.bidCount === 1 ? 'bid' : 'bids'} recorded`
                 : 'No bids yet'}
             </dd>
           </div>
-          <div className="bg-theme-bg p-4">
-            <dt className="text-[10px] uppercase tracking-[0.16em] opacity-60 mb-1">Estimate</dt>
-            <dd className="font-display text-xl sm:text-2xl leading-tight">{estimateLabel(lot)}</dd>
-            <dd className="text-[11px] opacity-60 mt-1">
-              Bid increment {formatPaise(lot.bidIncrementPaise)}
-            </dd>
-          </div>
         </dl>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs opacity-70 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs opacity-70 mb-2">
           <span className="inline-flex items-center gap-1.5">
             <Clock size={14} aria-hidden="true" />
             {countdown}
           </span>
           <span>Buyer’s premium {formatPct(lot.buyerPremiumBps)}</span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] opacity-60 mb-6">
+          <span>Bid increment {formatPaise(lot.bidIncrementPaise)}</span>
+          {lot.closeMode === 'rolling' && lot.closeAfterDays ? (
+            <span>Closes {lot.closeAfterDays} days after the latest bid</span>
+          ) : null}
         </div>
 
         <button
@@ -156,7 +160,7 @@ export default function SecondaryLots({
                   Live <i className="italic text-theme-accent">lots.</i>
                 </>
               }
-              copy="Each work here is in the Panel’s custody with its file complete — valuation, condition, provenance and insurance. Sign in to bid; every bid is written to the lot’s ledger."
+              copy="Each work here is in the Panel’s custody with its file complete - valuation, condition, provenance and insurance. Sign in to bid; every bid is written to the lot’s ledger."
             />
             <p className="text-xs uppercase tracking-[0.16em] opacity-60 whitespace-nowrap">
               {lotsState === 'ready'
@@ -214,8 +218,8 @@ export default function SecondaryLots({
 
           {lotsState === 'ready' && lots.length > 0 ? (
             <p className="mt-6 text-xs opacity-60 leading-relaxed">
-              Sign in to place a bid. The highest bid when a lot closes wins, and every bid — with
-              its amount and time — stays on the lot’s public ledger.
+              Sign in to place a bid. The highest bid when a lot closes wins, and every bid - with
+              its amount and time - stays on the lot’s public ledger.
             </p>
           ) : null}
         </div>

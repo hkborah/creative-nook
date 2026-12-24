@@ -142,3 +142,32 @@ export async function findValuationForLot(db: SecondaryDB, lotId: number) {
     .limit(1);
   return row ?? null;
 }
+
+/** Extend/change the close time (rolling close after a new bid, or admin edit). */
+export async function updateLotClosesAt(db: SecondaryDB, lotId: number, closesAt: string) {
+  const [row] = await db
+    .update(lots)
+    .set({ closesAt, updatedAt: sql`(datetime('now'))` })
+    .where(eq(lots.id, lotId))
+    .returning(lotColumns);
+  return row ?? null;
+}
+
+/** Update the close schedule (fixed date or rolling X days after the latest bid). */
+export async function updateLotSchedule(
+  db: SecondaryDB,
+  lotId: number,
+  input: { closeMode: string; closeAfterDays: number | null; closesAt: string | null },
+) {
+  const [row] = await db
+    .update(lots)
+    .set({
+      closeMode: input.closeMode,
+      closeAfterDays: input.closeAfterDays,
+      closesAt: input.closesAt,
+      updatedAt: sql`(datetime('now'))`,
+    })
+    .where(eq(lots.id, lotId))
+    .returning(lotColumns);
+  return row ?? null;
+}

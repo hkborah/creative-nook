@@ -18,7 +18,7 @@ VALUES
     2, 'V. S. Gaitonde', 'Untitled', '1968',
     'Ink and wash on paper', 22, 30, '22 × 30 in (55.9 × 76.2 cm)',
     'work_on_paper', 'unique',
-    'A rare early paper work from Gaitonde''s non-objective period. Layered washes and calligraphic marks hover between form and emptiness — the contemplative register the artist''s later canvases would make his signature.',
+    'A rare early paper work from Gaitonde''s non-objective period. Layered washes and calligraphic marks hover between form and emptiness - the contemplative register the artist''s later canvases would make his signature.',
     'Private collection, New Delhi, acquired directly from the artist. Documented in a 1968 exhibition catalogue. Condition report and provenance file completed by the Panel in 2026.'
   );
 
@@ -27,30 +27,32 @@ VALUES
 -- Lot imagery (served from public/secondary/lots/*.svg).
 INSERT INTO lot_images (artwork_id, url, kind, caption, sort_order)
 VALUES
-  (1, '/secondary/lots/barwe.svg', 'obverse', 'The Cloud Series, 1994 — oil on canvas', 0),
-  (2, '/secondary/lots/gaitonde.svg', 'obverse', 'Untitled, 1968 — ink and wash on paper', 0);
+  (1, '/secondary/lots/barwe.svg', 'obverse', 'The Cloud Series, 1994 - oil on canvas', 0),
+  (2, '/secondary/lots/gaitonde.svg', 'obverse', 'Untitled, 1968 - ink and wash on paper', 0);
 
 --> statement-breakpoint
 
 -- Two live auction lots. base_price_paise is the reserve set by the Panel's valuers.
--- Conventions: 1250 bps = 12.5% buyer premium, 1000 bps = 10% seller commission.
+-- Conventions: 1250 bps = 12.5% buyer premium. seller_contracted_paise is the exact payout agreed with the consignor before listing (seller_commission_bps is retained for legacy compatibility only).
 INSERT INTO lots
-  (id, lot_no, artwork_id, base_price_paise, estimate_low_paise, estimate_high_paise, bid_increment_paise, buyer_premium_bps, seller_commission_bps, opens_at, closes_at, status)
+  (id, lot_no, artwork_id, base_price_paise, seller_contracted_paise, estimate_low_paise, estimate_high_paise, bid_increment_paise, buyer_premium_bps, seller_commission_bps, opens_at, closes_at, close_mode, close_after_days, status)
 VALUES
   (
     1, 'SE-001', 1,
-    120000000, 120000000, 180000000,
+    120000000, 108000000, 120000000, 180000000,
     500000, 1250, 1000,
     strftime('%Y-%m-%dT%H:%M:%SZ','now'),
     strftime('%Y-%m-%dT%H:%M:%SZ','now','+7 days'),
+    'fixed', NULL,
     'live'
   ),
   (
     2, 'SE-002', 2,
-    240000000, 240000000, 320000000,
+    240000000, 216000000, 240000000, 320000000,
     10000000, 1250, 1000,
     strftime('%Y-%m-%dT%H:%M:%SZ','now'),
     strftime('%Y-%m-%dT%H:%M:%SZ','now','+7 days'),
+    'fixed', NULL,
     'live'
   );
 

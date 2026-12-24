@@ -1,4 +1,4 @@
-# Creative Nook — Rebuild
+# Creative Nook - Rebuild
 
 Art-only marketplace rebuilt on Cloudflare. Same look & feel as the original
 site, with a single server-side pricing engine (40% commission), Clerk auth,
@@ -9,15 +9,15 @@ Razorpay payments, Shiprocket dispatch, and the new institutional taxonomy.
 | Layer     | Tech |
 |-----------|------|
 | Frontend  | Vite + React 19 + Tailwind CSS 4 (state-driven SPA, no router) |
-| Auth      | Clerk — email+password and Google (roles: `buyer` / `seller` / `admin`) |
-| API       | Cloudflare Worker (Hono) at `/api/*` — the only place pricing math runs |
-| Database  | Cloudflare D1 (SQLite) via Drizzle ORM — primary `DB`, plus isolated Secondary Exchange (`SECONDARY_DB`) and Panel registry (`SECONDARY_PANEL_DB`) databases |
+| Auth      | Clerk - email+password and Google (roles: `buyer` / `seller` / `admin`) |
+| API       | Cloudflare Worker (Hono) at `/api/*` - the only place pricing math runs |
+| Database  | Cloudflare D1 (SQLite) via Drizzle ORM - primary `DB`, plus isolated Secondary Exchange (`SECONDARY_DB`) and Panel registry (`SECONDARY_PANEL_DB`) databases |
 | Images    | Cloudflare R2 (artwork photos, verso scans) |
-| Payments  | Razorpay — orders created server-side, webhook is the source of truth |
-| Dispatch  | Shiprocket — pickup from artist's address, CN absorbs the cost |
+| Payments  | Razorpay - orders created server-side, webhook is the source of truth |
+| Dispatch  | Shiprocket - pickup from artist's address, CN absorbs the cost |
 | Hosting   | Cloudflare Pages (SPA) + Worker, same domain |
 
-## Pricing rules (single source of truth — `shared/pricing.ts`)
+## Pricing rules (single source of truth - `shared/pricing.ts`)
 
 - Seller enters **expected earnings E**.
 - CN adds **40% commission** → pre-GST price `P = ceil(E × 1.40 / 100) × 100`
@@ -25,7 +25,7 @@ Razorpay payments, Shiprocket dispatch, and the new institutional taxonomy.
 - **CN pays Razorpay fees and Shiprocket shipping out of its 40%.** The customer
   pays neither.
 - Customer sees only: **Price (pre-GST) · GST · Total**. GST per Govt. of India
-  norms — 12% for original artworks (HSN 9701), configurable in admin settings.
+  norms - 12% for original artworks (HSN 9701), configurable in admin settings.
 - Seller payout is **held until delivery**, then released (Razorpay Route when
   configured, otherwise manual settlement from the admin payout ledger).
   **TDS u/s 194O** is withheld from the gross sale; **TCS u/s 206C(1H)** is
@@ -55,7 +55,7 @@ npm run dev            # http://localhost:5173
 ```
 
 Without `VITE_CLERK_PUBLISHABLE_KEY` the site renders in a view-only mode
-(auth shows a "not configured" notice) — useful for visual/parity work.
+(auth shows a "not configured" notice) - useful for visual/parity work.
 
 Tests and checks:
 
@@ -82,7 +82,7 @@ Worker (set with `npx wrangler secret put <NAME>` or in `wrangler.toml` vars):
 | Variable | Purpose |
 |----------|---------|
 | `CLERK_SECRET_KEY` | Clerk backend API (JWT verification) |
-| `CN_ADMIN_EMAIL` | Platform operator email — the superadmin (default `hkborah@gmail.com`) |
+| `CN_ADMIN_EMAIL` | Platform operator email - the superadmin (default `hkborah@gmail.com`) |
 | `CN_ADMIN_EMAILS` | Additional admin emails, comma-separated (e.g. `ashna.mishra@creativenook.in`) |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay API keys |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook HMAC secret |
@@ -116,9 +116,9 @@ share one origin.
 
 ## Webhooks (configure in vendor dashboards)
 
-- **Razorpay** → `https://<domain>/api/razorpay/webhook` — events:
+- **Razorpay** → `https://<domain>/api/razorpay/webhook` - events:
   `payment.captured`, `payment.failed`, `refund.processed` (signature verified).
-- **Shiprocket** → `https://<domain>/api/shipping/webhook?token=<SHIPROCKET_WEBHOOK_TOKEN>` —
+- **Shiprocket** → `https://<domain>/api/shipping/webhook?token=<SHIPROCKET_WEBHOOK_TOKEN>` -
   tracking events; `current_status: 7` (delivered) releases the held payout.
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the module map, data flow and decision log, and
@@ -153,13 +153,16 @@ scripts/           seed + pricing tests (seed-secondary.sql seeds two sample lot
 - **Secondary Exchange**: "The Second Act." is a public auction marketplace page
   styled with the site's own tokens, split into section components under
   `src/components/secondary/` (lazy-loaded page chunk). Its data lives in its own
-  databases — `SECONDARY_DB` (consignors, submissions, artworks, lot_images,
+  databases - `SECONDARY_DB` (consignors, submissions, artworks, lot_images,
   lots, bids, condition reports, valuations, provenance, insurance, orders,
   shipments, ledger) and `SECONDARY_PANEL_DB` (panel members, applications,
-  insurers, valuation panelists) — sharing customers only by Clerk user id, with
+  insurers, valuation panelists) - sharing customers only by Clerk user id, with
   no cross-database foreign keys. Auction model: the Panel's valuers set the
   minimum price (`base_price_paise`), bidders bid above it, the highest bid at
-  close wins, and every bid is stored in `bids`. The shipped flow covers
+  close wins, and every bid is stored in `bids`. The seller receives the exact
+  payout contracted before listing (`seller_contracted_paise`); a lot can close
+  on a fixed date or X days after the latest bid (`close_mode`,
+  `close_after_days`), with each new bid resetting a rolling close. The shipped flow covers
   consignor submissions with photo uploads, online bidding (lot modal with bid
   form, masked public bid history and per-lot ledger timeline), escrow checkout
   for the winning bidder (buyer's premium breakdown, test-mode payment verify,

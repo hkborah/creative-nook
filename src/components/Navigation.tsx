@@ -2,7 +2,7 @@ import React from 'react';
 import type { PageView } from '../App';
 
 /**
- * Top nav — institutional structure:
+ * Top nav - institutional structure:
  * Explore Artwork | Secondary Exchange | Optical Protocol | B2B Staging | Private Vault
  * plus the accent "Order Custom Art" action.
  */

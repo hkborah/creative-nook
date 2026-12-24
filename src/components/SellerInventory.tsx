@@ -434,7 +434,7 @@ export default function SellerInventory({ getToken, artworks, onChanged }: Selle
                     </div>
                     <div className="flex justify-between">
                       <span className="opacity-70">
-                        GST ({(settings?.gstRateBps ?? 1200) / 100}%) — paid by customer
+                        GST ({(settings?.gstRateBps ?? 1200) / 100}%) - paid by customer
                       </span>
                       <span>{formatPaise(preview.gstAmount)}</span>
                     </div>

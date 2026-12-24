@@ -6,7 +6,7 @@ import SectionHeading from './SectionHeading';
 const FAQS = [
   {
     q: 'Who can sell on the Secondary Exchange?',
-    a: 'Owners of original works with a verifiable history — collectors, families, artists and estates. Send us the details through the Panel and we will tell you honestly whether the work is a good fit for the room.',
+    a: 'Owners of original works with a verifiable history - collectors, families, artists and estates. Send us the details through the Panel and we will tell you honestly whether the work is a good fit for the room.',
   },
   {
     q: 'How is the minimum price decided?',
@@ -14,11 +14,11 @@ const FAQS = [
   },
   {
     q: 'How does bidding work?',
-    a: 'Every lot opens at the Panel’s minimum. Each bid must exceed the standing bid by the lot’s increment. When the lot closes, the highest bid wins — and every bid placed is stored in the ledger.',
+    a: 'Every lot opens at the Panel’s minimum. Each bid must exceed the standing bid by the lot’s increment. When the lot closes, the highest bid wins - and every bid placed is stored in the ledger.',
   },
   {
     q: 'What happens if my work doesn’t sell?',
-    a: 'A passed-in lot is returned to you or held for a future auction at your choosing. There is no seller’s commission on an unsold work.',
+    a: 'A passed-in lot is returned to you or held for a future auction at your choosing. There is nothing to pay on an unsold work.',
   },
   {
     q: 'What does the buyer pay?',

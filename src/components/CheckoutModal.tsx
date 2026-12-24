@@ -323,7 +323,7 @@ export default function CheckoutModal({
                     Complimentary Shipping via Shiprocket
                   </h4>
                   <p className="text-xs opacity-80">
-                    Dispatch is picked up from the artist's studio and delivered to your address —
+                    Dispatch is picked up from the artist's studio and delivered to your address -
                     covered by Creative Nook.
                   </p>
                 </div>

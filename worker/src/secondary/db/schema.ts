@@ -104,8 +104,10 @@ export const lots = sqliteTable(
       .notNull()
       .references(() => artworks.id),
     consignorId: integer('consignor_id').references(() => consignors.id),
-    /** Minimum price set by the Panel's valuers — bidding opens here. */
+    /** Minimum price set by the Panel's valuers - bidding opens here. */
     basePricePaise: integer('base_price_paise').notNull(),
+    /** Exact amount the seller is contracted to receive, agreed before listing. */
+    sellerContractedPaise: integer('seller_contracted_paise').notNull().default(0),
     estimateLowPaise: integer('estimate_low_paise'),
     estimateHighPaise: integer('estimate_high_paise'),
     bidIncrementPaise: integer('bid_increment_paise').notNull().default(10000),
@@ -113,6 +115,9 @@ export const lots = sqliteTable(
     sellerCommissionBps: integer('seller_commission_bps').notNull().default(1000),
     opensAt: text('opens_at'),
     closesAt: text('closes_at'),
+    /** fixed = closes at closes_at; rolling = closes close_after_days after the latest bid. */
+    closeMode: text('close_mode').notNull().default('fixed'),
+    closeAfterDays: integer('close_after_days'),
     // draft | review | approved | live | closed | sold | unsold | withdrawn
     status: text('status').notNull().default('draft'),
     createdAt: text('created_at')
@@ -302,7 +307,7 @@ export const shipments = sqliteTable(
   (t) => [index('sec_shipments_order_idx').on(t.orderId)],
 );
 
-/** Public provenance/verification ledger — chronological record of each step. */
+/** Public provenance/verification ledger - chronological record of each step. */
 export const ledgerEvents = sqliteTable(
   'ledger_events',
   {

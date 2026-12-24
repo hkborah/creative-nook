@@ -262,8 +262,8 @@ export default function AdminDashboard({ getToken, onClose }: AdminDashboardProp
                       {s.name} · {s.email}
                     </p>
                     <p className="text-xs opacity-70 mt-1">
-                      GST: {s.hasGst ? (s.gstNumber ?? '—') : 'Exempt'} · PAN: {s.panNumber ?? '—'}{' '}
-                      · IFSC: {s.ifsc ?? '—'}
+                      GST: {s.hasGst ? (s.gstNumber ?? '-') : 'Exempt'} · PAN: {s.panNumber ?? '-'}{' '}
+                      · IFSC: {s.ifsc ?? '-'}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -405,7 +405,7 @@ export default function AdminDashboard({ getToken, onClose }: AdminDashboardProp
                     <td className={`${td} font-mono text-xs`}>{inv.invoiceNo}</td>
                     <td className={`${td} font-mono text-xs`}>#{inv.orderId}</td>
                     <td className={`${td} uppercase text-xs`}>{inv.sellerOfRecord}</td>
-                    <td className={`${td} font-mono text-xs`}>{inv.sellerGstin ?? '—'}</td>
+                    <td className={`${td} font-mono text-xs`}>{inv.sellerGstin ?? '-'}</td>
                     <td className={td}>{formatPaise(inv.taxableValue)}</td>
                     <td className={td}>{formatPaise(inv.gstAmount)}</td>
                     <td className={`${td} font-medium`}>{formatPaise(inv.total)}</td>
@@ -481,10 +481,10 @@ export default function AdminDashboard({ getToken, onClose }: AdminDashboardProp
             <h3 className="font-display text-2xl mb-4">Platform Settings</h3>
             {(
               [
-                ['commissionBps', 'Commission rate (bps — 4000 = 40%)'],
-                ['gstRateBps', 'GST rate (bps — 1200 = 12%, GoI norm HSN 9701)'],
-                ['tdsRateBps', 'TDS u/s 194O (bps — 100 = 1%)'],
-                ['tcsRateBps', 'TCS u/s 206C(1H) (bps — 10 = 0.1%)'],
+                ['commissionBps', 'Commission rate (bps - 4000 = 40%)'],
+                ['gstRateBps', 'GST rate (bps - 1200 = 12%, GoI norm HSN 9701)'],
+                ['tdsRateBps', 'TDS u/s 194O (bps - 100 = 1%)'],
+                ['tcsRateBps', 'TCS u/s 206C(1H) (bps - 10 = 0.1%)'],
               ] as const
             ).map(([key, label]) => (
               <div key={key}>

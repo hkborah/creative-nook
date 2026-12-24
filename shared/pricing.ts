@@ -1,5 +1,5 @@
 /**
- * Creative Nook pricing engine — SINGLE SOURCE OF TRUTH.
+ * Creative Nook pricing engine - SINGLE SOURCE OF TRUTH.
  *
  * Business rules (confirmed):
  *  - Seller enters expected earnings E.
@@ -17,9 +17,9 @@
 
 export const DEFAULT_SETTINGS = {
   commissionBps: 4000, // 40%
-  gstRateBps: 1200, // 12% — original artworks, HSN 9701 (Govt. of India norm)
-  tdsRateBps: 100, // 1% — TDS u/s 194O on gross sale, deducted from seller payout
-  tcsRateBps: 10, // 0.1% — TCS u/s 206C(1H), recorded on buyer receipts (platform ledger)
+  gstRateBps: 1200, // 12% - original artworks, HSN 9701 (Govt. of India norm)
+  tdsRateBps: 100, // 1% - TDS u/s 194O on gross sale, deducted from seller payout
+  tcsRateBps: 10, // 0.1% - TCS u/s 206C(1H), recorded on buyer receipts (platform ledger)
   roundTo100Default: true,
   roundTo100Enabled: true,
   holdDaysAfterDelivery: 0, // payout released immediately after delivery confirmation
@@ -34,13 +34,13 @@ export interface PricingSettings {
 }
 
 export interface PricingBreakdown {
-  expectedEarnings: number; // paise — what the seller typed
-  commissionAmount: number; // paise — 40% of expectedEarnings
-  preGstPriceRaw: number; // paise — before rounding
-  roundingDelta: number; // paise — added by ₹100 round-up (0 when disabled)
-  preGstPrice: number; // paise — what the customer sees as "price"
+  expectedEarnings: number; // paise - what the seller typed
+  commissionAmount: number; // paise - 40% of expectedEarnings
+  preGstPriceRaw: number; // paise - before rounding
+  roundingDelta: number; // paise - added by ₹100 round-up (0 when disabled)
+  preGstPrice: number; // paise - what the customer sees as "price"
   gstAmount: number; // paise
-  customerTotal: number; // paise — amount actually charged via Razorpay
+  customerTotal: number; // paise - amount actually charged via Razorpay
 }
 
 /** Compute seller-facing pricing from expected earnings (40% commission, GST, optional ₹100 round-up). */
@@ -73,11 +73,11 @@ export function computePricing(
 }
 
 export interface PayoutBreakdown {
-  grossSale: number; // paise — pre-GST price (TDS/TCS base per 194O)
-  cnCommission: number; // paise — preGstPrice - expectedEarnings
-  tdsAmount: number; // paise — withheld from seller payout
-  tcsAmount: number; // paise — platform ledger entry (not deducted from seller)
-  netPayout: number; // paise — E - TDS
+  grossSale: number; // paise - pre-GST price (TDS/TCS base per 194O)
+  cnCommission: number; // paise - preGstPrice - expectedEarnings
+  tdsAmount: number; // paise - withheld from seller payout
+  tcsAmount: number; // paise - platform ledger entry (not deducted from seller)
+  netPayout: number; // paise - E - TDS
 }
 
 /** Compute the seller payout breakdown (gross, commission, TDS, TCS, net). */

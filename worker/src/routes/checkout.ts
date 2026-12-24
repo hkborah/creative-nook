@@ -126,7 +126,7 @@ app.post('/api/razorpay/verify', requireAuth, async (c) => {
   return ok(c, await checkout.verifyPayment(db, c.env, c.get('clerkId'), body));
 });
 
-/** Razorpay webhook — the authoritative payment event. */
+/** Razorpay webhook - the authoritative payment event. */
 app.post('/api/razorpay/webhook', async (c) => {
   let raw: string;
   try {
@@ -149,7 +149,7 @@ app.post('/api/razorpay/webhook', async (c) => {
   return ok(c, await checkout.applyRazorpayEvent(db, c.env, event));
 });
 
-/** Shiprocket tracking webhook — delivery releases the held payout. */
+/** Shiprocket tracking webhook - delivery releases the held payout. */
 app.post('/api/shipping/webhook', async (c) => {
   const db = initDb(c.env.DB);
   const body = parseOrThrow(shippingWebhookSchema, await readJson(c));

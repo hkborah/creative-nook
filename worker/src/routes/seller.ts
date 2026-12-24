@@ -37,7 +37,7 @@ const sellerOnboardSchema = z.object({
 const moderateSchema = z.object({ status: z.enum(['approved', 'rejected']) });
 const idSchema = z.coerce.number().int().positive();
 
-/** Seller onboarding — creates the seller record and upgrades the user role. */
+/** Seller onboarding - creates the seller record and upgrades the user role. */
 app.post('/api/seller/onboard', requireAuth, async (c) => {
   const db = initDb(c.env.DB);
   const body = parseOrThrow(sellerOnboardSchema, await readJson(c));

@@ -1,5 +1,5 @@
 /**
- * Secondary Exchange API client — thin wrappers over the shared envelope client.
+ * Secondary Exchange API client - thin wrappers over the shared envelope client.
  */
 import { api } from './api';
 import type {

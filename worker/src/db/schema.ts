@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /**
- * Creative Nook — D1 schema (Drizzle).
+ * Creative Nook - D1 schema (Drizzle).
  * All money fields are integer PAISE. Timestamps are ISO strings.
  */
 
@@ -102,7 +102,7 @@ export const artworks = sqliteTable(
     priceExpected: integer('price_expected').notNull(), // seller earnings E
     commissionBps: integer('commission_bps').notNull(),
     roundEnabled: integer('round_enabled', { mode: 'boolean' }).notNull().default(true),
-    preGstPrice: integer('pre_gst_price').notNull(), // P — what the customer sees
+    preGstPrice: integer('pre_gst_price').notNull(), // P - what the customer sees
     gstRateBps: integer('gst_rate_bps').notNull(),
     gstAmount: integer('gst_amount').notNull(),
     customerTotal: integer('customer_total').notNull(), // charged via Razorpay
@@ -299,14 +299,14 @@ export const settings = sqliteTable('settings', {
   value: text('value').notNull(), // JSON-encoded
 });
 
-/** Atomic per-year counters (e.g. invoice sequence) — avoids invoice-number races. */
+/** Atomic per-year counters (e.g. invoice sequence) - avoids invoice-number races. */
 export const sequences = sqliteTable('sequences', {
   name: text('name').primaryKey(),
   value: integer('value').notNull().default(0),
 });
 
 /**
- * Artist-issued Certificate of Authenticity — at most one per artwork. The
+ * Artist-issued Certificate of Authenticity - at most one per artwork. The
  * snapshot freezes all printed fields (including artwork/artist details at
  * issue time) so the same PDF can be re-downloaded by the artist later.
  */

@@ -1,4 +1,4 @@
--- Demo seed for local development — gives Drop 01 a curated catalog.
+-- Demo seed for local development - gives Drop 01 a curated catalog.
 -- All money in PAISE. Run: npx wrangler d1 execute creativenook-db --local --file=scripts/seed-demo.sql
 
 INSERT OR IGNORE INTO users (clerk_id, email, name, role, created_at, updated_at)

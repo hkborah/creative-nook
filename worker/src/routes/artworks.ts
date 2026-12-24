@@ -60,7 +60,7 @@ const reviewSchema = z.object({
   reviewerName: z.string().max(100).optional(),
 });
 
-/** Public catalog — live artworks with filters + pagination. */
+/** Public catalog - live artworks with filters + pagination. */
 app.get('/api/artworks', async (c) => {
   const db = initDb(c.env.DB);
   const query = parseOrThrow(listQuerySchema, c.req.query());
@@ -81,7 +81,7 @@ app.get('/api/seller/artworks', requireAuth, async (c) => {
   return ok(c, await artworks.listSellerArtworks(db, c.get('clerkId')));
 });
 
-/** Approved seller creates an artwork — the server computes and stores ALL pricing. */
+/** Approved seller creates an artwork - the server computes and stores ALL pricing. */
 app.post('/api/artworks', requireAuth, requireApprovedSeller, async (c) => {
   const db = initDb(c.env.DB);
   const body = parseOrThrow(artworkCreateSchema, await readJson(c));
@@ -89,7 +89,7 @@ app.post('/api/artworks', requireAuth, requireApprovedSeller, async (c) => {
   return ok(c, result, 201);
 });
 
-/** Seller updates an artwork — pricing recomputed server-side. */
+/** Seller updates an artwork - pricing recomputed server-side. */
 app.put('/api/artworks/:id', requireAuth, requireApprovedSeller, async (c) => {
   const db = initDb(c.env.DB);
   const id = parseOrThrow(idSchema, c.req.param('id'));

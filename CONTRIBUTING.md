@@ -2,16 +2,16 @@
 
 ## Branching model
 
-- `main` — always deployable (Cloudflare Pages + Worker deploy from `main`).
-- `develop` — integration branch for the next release (optional for small repos).
-- `feature/<short-slug>` — new features.
-- `fix/<short-slug>` — bug fixes.
-- `chore/<short-slug>` — maintenance, docs, tooling.
+- `main` - always deployable (Cloudflare Pages + Worker deploy from `main`).
+- `develop` - integration branch for the next release (optional for small repos).
+- `feature/<short-slug>` - new features.
+- `fix/<short-slug>` - bug fixes.
+- `chore/<short-slug>` - maintenance, docs, tooling.
 
 Open a pull request into `main` (or `develop`), wait for CI and at least one review.
 Do not self-merge on `main` and never force-push to `main`.
 
-## Commit messages — Conventional Commits
+## Commit messages - Conventional Commits
 
 Format: `<type>(<scope>): <summary>`
 

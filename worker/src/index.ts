@@ -17,7 +17,7 @@ import secondaryRoutes from './secondary/routes/secondary';
 import secondaryAdminRoutes from './secondary/routes/admin-secondary';
 
 /**
- * Creative Nook API — Cloudflare Worker (Hono).
+ * Creative Nook API - Cloudflare Worker (Hono).
  * The single source of truth for pricing, payments, dispatch and inventory.
  * Every JSON response uses the { data, meta, error } envelope.
  */

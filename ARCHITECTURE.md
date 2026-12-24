@@ -1,4 +1,4 @@
-# Creative Nook — Architecture
+# Creative Nook - Architecture
 
 ## System overview
 
@@ -20,7 +20,7 @@ Hosting: Pages project `creativenook` (`creativenook.pages.dev`) + Worker `creat
 
 ```
 shared/
-  pricing.ts          pricing engine (40% commission, GST, rounding, payouts) — single source of truth
+  pricing.ts          pricing engine (40% commission, GST, rounding, payouts) - single source of truth
   taxonomy.ts         mediums, formats, valuation/scale bands, touch-dry windows
 
 src/ (frontend)
@@ -103,7 +103,7 @@ worker/src/
       secondary.ts       public lots/bids/ledger + signed-in submissions/bids/checkout/orders/uploads
       admin-secondary.ts admin submissions/lots/ledger/valuations/orders/panel/insurers
   migrations/         primary D1 SQL migrations (0000 initial … 0005 certificates)
-  migrations-secondary/  SECONDARY_DB migrations (0000 initial)
+  migrations-secondary/  SECONDARY_DB migrations (0000 initial, 0001 lot close mode + contracted payout)
   migrations-panel/      SECONDARY_PANEL_DB migrations (0000 initial)
 ```
 
@@ -182,9 +182,13 @@ Browser
   registry lives in a third D1 (`SECONDARY_PANEL_DB`, `panel-schema.ts`). Customers are shared only
   as Clerk user ids (`consignors.clerk_user_id`, `bids.bidder_clerk_user_id`,
   `orders.buyer_clerk_user_id`), never via cross-database foreign keys or SQL joins. Money is
-  integer paise. The auction model stores the valuers' minimum as `lots.base_price_paise`; buyer
-  premium (1250 bps) and seller commission (1000 bps) default per lot; every bid is a row in
-  `bids`; the highest bid at close wins. Phase 2 adds the full flow: consignor submissions with
+  integer paise. The auction model stores the valuers' minimum as `lots.base_price_paise`; the buyer
+  pays a 1250 bps premium; the seller receives the exact `lots.seller_contracted_paise`
+  agreed before listing (defaults to the opening minimum; the legacy `seller_commission_bps`
+  column is retained but settlement uses the contracted amount); every bid is a row in
+  `bids`; the highest bid at close wins. Lot close is either `fixed` (`closes_at`) or
+  `rolling` (`close_after_days` after the latest bid - each new bid extends `closes_at` and
+  writes `auction_extended`). Phase 2 adds the full flow: consignor submissions with
   photo uploads (any signed-in user, `secondary-submissions/` R2 prefix), online bid placement with
   guards (live lot, close time, own-consignment block, opening bid + increment minimum, masked
   public history, every bid written to the ledger), escrow checkout (winner-only, idempotent
@@ -208,7 +212,8 @@ Browser
   Secondary Exchange lots list/detail/draft-hiding, isolation from the primary catalog, and the
   Phase 2 domain flows: bid guards and minimums, own-consignment and close-time blocks,
   submissions, close→winning bid, checkout totals, test-mode payment verify, escrow release with
-  settlement math, ledger events, panel registry and submission→lot conversion).
+  contracted-payout settlement, rolling close extension, ledger events, panel registry and
+  submission→lot conversion).
 - `npm run typecheck` runs strict frontend `tsc -b` + worker `tsc --noEmit`.
 - `npm run lint` (oxlint, 0 errors), `npm run format:check` (Prettier), `npm run build`.
 - Live smoke tests were run against the deployed Worker for auth, seller/KYC gating, upload

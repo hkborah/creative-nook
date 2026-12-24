@@ -1,5 +1,5 @@
 /**
- * Public Secondary Exchange lot types — mirror the Worker's GET /api/secondary/lots.
+ * Public Secondary Exchange lot types - mirror the Worker's GET /api/secondary/lots.
  */
 export interface SecondaryLotImage {
   url: string;
@@ -28,6 +28,7 @@ export interface SecondaryLot {
   lotNo: string;
   status: string;
   basePricePaise: number;
+  sellerContractedPaise: number;
   estimateLowPaise: number | null;
   estimateHighPaise: number | null;
   bidIncrementPaise: number;
@@ -35,6 +36,8 @@ export interface SecondaryLot {
   sellerCommissionBps: number;
   opensAt: string | null;
   closesAt: string | null;
+  closeMode: string;
+  closeAfterDays: number | null;
   bidCount: number;
   highestBidPaise: number | null;
   artwork: SecondaryLotArtwork;
@@ -116,6 +119,8 @@ export interface SecondaryBidPlaced {
   bidCount: number;
   highestBidPaise: number;
   minimumNextBidPaise: number;
+  closesAt: string | null;
+  closeMode: string;
 }
 
 export interface SecondaryCheckout {

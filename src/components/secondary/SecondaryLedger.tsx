@@ -24,7 +24,7 @@ const LEDGER_STEPS = [
   {
     when: 'Live',
     title: 'Every bid written',
-    copy: 'Bidder, time and amount stored — not just the winning offer.',
+    copy: 'Bidder, time and amount stored - not just the winning offer.',
   },
   {
     when: 'Close',
@@ -38,7 +38,7 @@ const LEDGER_STEPS = [
   },
 ];
 
-/** The Ledger — provenance you can read. */
+/** The Ledger - provenance you can read. */
 export default function SecondaryLedger() {
   return (
     <>
@@ -60,7 +60,7 @@ export default function SecondaryLedger() {
                   took it home.
                 </p>
                 <p className="text-sm opacity-60 leading-relaxed mb-8">
-                  A gap in the history is marked as a gap. That honesty is the point — a ledger is
+                  A gap in the history is marked as a gap. That honesty is the point - a ledger is
                   only worth reading if it can be trusted when the news is imperfect.
                 </p>
                 <div className="inline-flex items-center gap-2 border border-theme-bg/30 px-4 py-2.5 text-[11px] uppercase tracking-[0.18em]">

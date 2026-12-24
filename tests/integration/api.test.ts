@@ -226,6 +226,9 @@ describe('API integration (Miniflare + D1 + KV + R2)', () => {
       lotNo: 'SE-001',
       status: 'live',
       basePricePaise: 120_000_000,
+      sellerContractedPaise: 108_000_000,
+      closeMode: 'fixed',
+      closeAfterDays: null,
       estimateLowPaise: 120_000_000,
       estimateHighPaise: 180_000_000,
       bidIncrementPaise: 500_000,
@@ -326,7 +329,7 @@ describe('API integration (Miniflare + D1 + KV + R2)', () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Secondary Exchange Phase 2 — domain flows against the isolated DBs  */
+/* Secondary Exchange Phase 2 - domain flows against the isolated DBs  */
 /* ------------------------------------------------------------------ */
 
 import type { Env } from '../../worker/src/db/client';
@@ -344,6 +347,7 @@ import {
   listAdminSubmissions,
   recordValuation,
   setLotStatus,
+  updateLot,
 } from '../../worker/src/secondary/domain/admin-secondary';
 import {
   createPanelMember,
@@ -492,13 +496,51 @@ describe('Secondary Exchange Phase 2 (submissions, bids, checkout, panel)', () =
     expect(verified.order?.escrowStatus).toBe('funded');
 
     const released = await releaseEscrow(env, checkout.order.id);
-    const commission = Math.round((127_000_000 * 1000) / 10000);
+    // The seller receives the exact amount contracted before listing (SE-001: ₹10,80,000).
     expect(released.order?.escrowStatus).toBe('released');
-    expect(released.order?.netToConsignorPaise).toBe(127_000_000 - commission);
+    expect(released.order?.netToConsignorPaise).toBe(108_000_000);
+    expect(released.order?.sellerCommissionPaise).toBe(127_000_000 - 108_000_000);
 
     const ledger = await getPublicLedger(env, 1);
     expect(ledger.events.some((e) => e.eventType === 'sale_recorded')).toBe(true);
     expect(ledger.events.some((e) => e.eventType === 'escrow_released')).toBe(true);
+  });
+
+  it('supports rolling close: X days from the latest bid', async () => {
+    const env = await secondaryEnv();
+    const sub = await createSubmission(env, buyer2, {
+      artistName: 'Rolling Artist',
+      title: 'Rolling Work',
+      medium: 'Ink on paper',
+    });
+    const created = await createLotFromSubmission(env, admin, sub.submission.id, {
+      basePricePaise: 1_000_000,
+      status: 'live',
+      closeMode: 'rolling',
+      closeAfterDays: 3,
+    });
+    const placed = await placeBid(env, buyer, created.lot.id, 1_000_000);
+    expect(placed.closeMode).toBe('rolling');
+    expect(placed.closesAt).toBeTruthy();
+    const diff = new Date(placed.closesAt as string).getTime() - Date.now();
+    expect(diff).toBeGreaterThan(2.9 * 86_400_000);
+    expect(diff).toBeLessThan(3.1 * 86_400_000);
+    const ledger = await getPublicLedger(env, created.lot.id);
+    expect(ledger.events.some((e) => e.eventType === 'auction_extended')).toBe(true);
+
+    const adminLots = await listAdminLots(env);
+    const lot = adminLots.lots.find((l) => l.lot.id === created.lot.id);
+    expect(lot?.lot.closeMode).toBe('rolling');
+    expect(lot?.lot.closeAfterDays).toBe(3);
+
+    // Admin can switch a lot to a fixed close date.
+    const fixed = await updateLot(env, admin, created.lot.id, {
+      closeMode: 'fixed',
+      closesAt: '2030-01-01T00:00:00Z',
+    });
+    expect(fixed.lot.closeMode).toBe('fixed');
+    expect(fixed.lot.closesAt).toBe('2030-01-01T00:00:00Z');
+    expect(fixed.lot.closeAfterDays).toBeNull();
   });
 
   it('manages the panel registry and converts a submission into a live lot', async () => {

@@ -31,7 +31,7 @@ export default function SecondaryConsignCta({
           </p>
           <h2 className="font-display text-2xl sm:text-3xl mb-2">Have a work to pass on?</h2>
           <p className="text-sm opacity-70 leading-relaxed max-w-xl">
-            Tell the Panel about the piece — photographs, dimensions and whatever you know of its
+            Tell the Panel about the piece - photographs, dimensions and whatever you know of its
             history. If it is a fit, the Panel values it, documents it and brings it to the room.
           </p>
         </div>

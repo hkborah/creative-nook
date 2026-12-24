@@ -242,7 +242,7 @@ export default function BuyerDashboard({
                         <p className="text-[10px] uppercase tracking-widest opacity-50 mb-1">
                           Tracking Reference
                         </p>
-                        <p className="text-sm font-mono">{o.trackingNumber ?? o.awb ?? '—'}</p>
+                        <p className="text-sm font-mono">{o.trackingNumber ?? o.awb ?? '-'}</p>
                       </div>
                       <div>
                         <p className="text-[10px] uppercase tracking-widest opacity-50 mb-1">
@@ -251,7 +251,7 @@ export default function BuyerDashboard({
                         <p className="text-sm">
                           {o.shippingAddress
                             ? `${o.shippingCity}, ${o.shippingState} ${o.shippingPincode}`
-                            : '—'}
+                            : '-'}
                         </p>
                       </div>
                     </div>

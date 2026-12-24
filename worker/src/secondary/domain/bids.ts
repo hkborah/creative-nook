@@ -64,6 +64,24 @@ export async function placeBid(
     referenceId: String(bid.id),
     isPublic: 1,
   });
+  // Rolling close: every new bid resets the close to X days from the latest bid.
+  let closesAt = lot.closesAt;
+  if (lot.closeMode === 'rolling' && lot.closeAfterDays && lot.closeAfterDays > 0) {
+    closesAt = new Date(Date.now() + lot.closeAfterDays * 86_400_000).toISOString();
+    await adminRepo.updateLotClosesAt(db, lotId, closesAt);
+    await ledgerRepo.appendLedgerEvent(db, {
+      artworkId: artwork.id,
+      lotId,
+      eventType: 'auction_extended',
+      title: 'Close extended',
+      description: `Closes ${lot.closeAfterDays} ${lot.closeAfterDays === 1 ? 'day' : 'days'} after the latest bid`,
+      actorType: 'system',
+      actorName: 'Creative Nook',
+      referenceType: 'lot',
+      referenceId: String(lotId),
+      isPublic: 1,
+    });
+  }
   const rows = await bidsRepo.listBidsForLot(db, lotId);
   const bidCount = rows.filter((b) => b.status !== 'withdrawn').length;
   return {
@@ -72,6 +90,8 @@ export async function placeBid(
     bidCount,
     highestBidPaise: amountPaise,
     minimumNextBidPaise: amountPaise + lot.bidIncrementPaise,
+    closesAt,
+    closeMode: lot.closeMode,
   };
 }
 

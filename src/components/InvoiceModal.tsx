@@ -22,7 +22,7 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
     invoice?.sellerOfRecord === 'cn'
       ? 'Creative Nook Marketplace (on behalf of GST-exempt artist)'
       : `${sellerName}`;
-  const gstin = invoice?.sellerGstin ?? '—';
+  const gstin = invoice?.sellerGstin ?? '-';
 
   return (
     <div
@@ -102,7 +102,7 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
             </div>
             <div>
               <p className="uppercase tracking-widest opacity-50 mb-1">Tracker</p>
-              <p className="font-mono">{order.trackingNumber ?? order.awb ?? '—'}</p>
+              <p className="font-mono">{order.trackingNumber ?? order.awb ?? '-'}</p>
             </div>
           </div>
 

@@ -81,7 +81,7 @@ export async function listSellerArtworks(db: DB, sellerId: string) {
   return { artworks: await artworksRepo.attachSellerNames(db, rows) };
 }
 
-/** Create an artwork — the server computes and stores ALL pricing. */
+/** Create an artwork - the server computes and stores ALL pricing. */
 export async function createArtwork(db: DB, env: Env, sellerId: string, input: ArtworkCreateInput) {
   const settings = await readSettings(db, env);
   const pricing = computePricing(input.priceExpected, settings, input.roundEnabled ?? true);
@@ -138,7 +138,7 @@ export async function createArtwork(db: DB, env: Env, sellerId: string, input: A
   return { artwork, pricing };
 }
 
-/** Update an artwork — pricing recomputed server-side; ownership enforced. */
+/** Update an artwork - pricing recomputed server-side; ownership enforced. */
 export async function updateArtwork(
   db: DB,
   env: Env,

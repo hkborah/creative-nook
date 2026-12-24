@@ -234,7 +234,7 @@ export async function finalizeOrder(
   const seller = await sellersRepo.findSellerByUserId(db, order.sellerId);
   const art = await artworksRepo.findArtworkById(db, order.artworkId);
 
-  // CN absorbs the Shiprocket rate — record the actual cost on the order.
+  // CN absorbs the Shiprocket rate - record the actual cost on the order.
   let shippingCost = order.shippingCost;
   try {
     const estimate = await estimateShipping(
@@ -251,7 +251,7 @@ export async function finalizeOrder(
     });
   }
 
-  // GST invoice number (atomic per-financial-year sequence — race safe).
+  // GST invoice number (atomic per-financial-year sequence - race safe).
   const fy = new Date().getFullYear();
   const seq = await ordersRepo.nextInvoiceSequence(db, fy);
   const invoiceNo = `CN-INV-${fy}-${String(seq).padStart(5, '0')}`;
@@ -339,7 +339,7 @@ export async function finalizeOrder(
     });
     await requestPickup(env, [sr.shipmentId]);
   } catch (err) {
-    // Test mode / no Shiprocket credentials — order stays in "processing" for manual dispatch.
+    // Test mode / no Shiprocket credentials - order stays in "processing" for manual dispatch.
     logger.warn('Shiprocket dispatch failed; order left for manual dispatch', {
       orderId: order.id,
       error: err instanceof Error ? err.message : String(err),
@@ -392,7 +392,7 @@ export async function applyRazorpayEvent(db: DB, env: Env, event: RazorpayEvent)
   return { received: true };
 }
 
-/** Shiprocket tracking webhook — delivery releases the held payout. */
+/** Shiprocket tracking webhook - delivery releases the held payout. */
 export async function handleShippingWebhook(
   db: DB,
   env: Env,

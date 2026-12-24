@@ -30,9 +30,14 @@ const submissionStatusSchema = z.object({
   intakeNotes: z.string().trim().max(2000).optional(),
 });
 
-const lotStatusSchema = z.object({
-  status: z.enum(['approved', 'live', 'closed', 'unsold', 'withdrawn']),
-});
+const lotPatchSchema = z
+  .object({
+    status: z.enum(['approved', 'live', 'closed', 'unsold', 'withdrawn']).optional(),
+    closesAt: z.string().trim().max(40).nullable().optional(),
+    closeMode: z.enum(['fixed', 'rolling']).optional(),
+    closeAfterDays: z.number().int().min(1).max(90).nullable().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'At least one field is required');
 
 const lotCreationSchema = z.object({
   basePricePaise: z.number().int().positive().max(10_000_000_000),
@@ -43,6 +48,9 @@ const lotCreationSchema = z.object({
   sellerCommissionBps: z.number().int().min(0).max(5000).optional(),
   opensAt: z.string().trim().max(40).optional(),
   closesAt: z.string().trim().max(40).optional(),
+  closeMode: z.enum(['fixed', 'rolling']).optional(),
+  closeAfterDays: z.number().int().min(1).max(90).optional(),
+  sellerContractedPaise: z.number().int().positive().max(10_000_000_000).optional(),
   status: z.enum(['approved', 'live']).optional(),
   reasoning: z.string().trim().max(2000).optional(),
   images: z.array(z.string().trim().max(300)).max(12).optional(),
@@ -132,8 +140,8 @@ app.get('/api/admin/secondary/lots', requireAuth, requireAdmin, adminGuard, asyn
 
 app.patch('/api/admin/secondary/lots/:id', requireAuth, requireAdmin, adminGuard, async (c) => {
   const id = parseOrThrow(idSchema, c.req.param('id'));
-  const body = parseOrThrow(lotStatusSchema, await readJson(c));
-  return ok(c, await adminSecondary.setLotStatus(c.env, adminCtx(c), id, body.status));
+  const body = parseOrThrow(lotPatchSchema, await readJson(c));
+  return ok(c, await adminSecondary.updateLot(c.env, adminCtx(c), id, body));
 });
 
 /** Append an admin-authored entry to a lot's ledger. */

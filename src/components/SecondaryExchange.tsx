@@ -27,7 +27,7 @@ interface SecondaryExchangeProps {
   onRequestLogin?: () => void;
 }
 
-/** Public Secondary Exchange page — the auction marketplace for verified resale works. */
+/** Public Secondary Exchange page - the auction marketplace for verified resale works. */
 export default function SecondaryExchange({
   onExploreArtwork,
   isLoggedIn = false,
@@ -121,8 +121,8 @@ export default function SecondaryExchange({
   };
 
   const premiumBps = lots[0]?.buyerPremiumBps ?? 1250;
-  const commissionBps = lots[0]?.sellerCommissionBps ?? 1000;
   const exampleBase = lots[0]?.basePricePaise ?? 120_000_000;
+  const sellerContractedPaise = lots[0]?.sellerContractedPaise ?? 108_000_000;
   const contactHref =
     'mailto:support@creativenook.com?subject=' + encodeURIComponent('Secondary Exchange enquiry');
 
@@ -130,8 +130,7 @@ export default function SecondaryExchange({
     <div className="animate-fade-in">
       <SecondaryHero
         premiumBps={premiumBps}
-        commissionBps={commissionBps}
-        lotsCount={lotsState === 'ready' ? lots.length : '—'}
+        lotsCount={lotsState === 'ready' ? lots.length : '-'}
       />
       <SecondaryPillars />
       <SecondaryProcess />
@@ -162,7 +161,7 @@ export default function SecondaryExchange({
       <SecondaryLedger />
       <SecondaryCosts
         premiumBps={premiumBps}
-        commissionBps={commissionBps}
+        sellerContractedPaise={sellerContractedPaise}
         exampleBase={exampleBase}
       />
       <SecondaryDisclaimers />

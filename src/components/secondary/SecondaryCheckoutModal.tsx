@@ -164,7 +164,7 @@ export default function SecondaryCheckoutModal({
                 </p>
                 <p className="text-sm opacity-75 leading-relaxed">
                   {order.escrowStatus === 'released'
-                    ? 'Settled — the consignor has been paid and the work’s history is updated.'
+                    ? 'Settled - the consignor has been paid and the work’s history is updated.'
                     : 'Your funds are held in escrow. Once delivery is confirmed, the Panel releases the escrow and settles the consignor.'}
                 </p>
                 <p className="text-[11px] uppercase tracking-[0.14em] opacity-60 mt-2">
@@ -176,7 +176,7 @@ export default function SecondaryCheckoutModal({
                 {testMode ? (
                   <p className="flex items-start gap-2 text-[11px] opacity-60 mb-4">
                     <Lock size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-                    Payments run in test mode — completing this flow records the escrow without a
+                    Payments run in test mode - completing this flow records the escrow without a
                     real charge.
                   </p>
                 ) : null}

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatPaise } from '../../../shared/pricing';
-import type { SecondaryLot, SecondaryLotArtwork } from './types';
+import type { SecondaryLotArtwork } from './types';
 
 export function formatPct(bps: number): string {
   const pct = bps / 100;
@@ -11,14 +10,6 @@ function parseDateTime(value: string): Date {
   const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/.test(value);
   const normalized = value.includes(' ') ? value.replace(' ', 'T') : value;
   return new Date(hasZone || normalized.includes('T') ? normalized : `${normalized}T00:00:00Z`);
-}
-
-export function estimateLabel(lot: SecondaryLot): string {
-  const { estimateLowPaise: low, estimateHighPaise: high } = lot;
-  if (low != null && high != null) return `${formatPaise(low)} – ${formatPaise(high)}`;
-  if (low != null) return `From ${formatPaise(low)}`;
-  if (high != null) return `Up to ${formatPaise(high)}`;
-  return 'On request';
 }
 
 export function mediumLine(artwork: SecondaryLotArtwork): string {

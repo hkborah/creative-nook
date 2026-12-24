@@ -15,7 +15,7 @@ export default function SecondaryPanel() {
                 Experts, not <i className="italic text-theme-accent">salespeople.</i>
               </>
             }
-            copy="Three independent roles examine every work before it reaches the room. Panel members are appointed for their expertise and recorded in their own register — they do not buy, sell or own the lots they assess."
+            copy="Three independent roles examine every work before it reaches the room. Panel members are appointed for their expertise and recorded in their own register - they do not buy, sell or own the lots they assess."
           />
           <div className="grid md:grid-cols-3 gap-px bg-theme-border border border-theme-border">
             {[

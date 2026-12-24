@@ -2,7 +2,7 @@
  * Creative Nook institutional taxonomy.
  * Primary segregation: Medium (5 tiers). Secondary: substrate / panel format /
  * framing state. Curatorial movement tags + derived scale & valuation bands.
- * (The "Explicit Exclusion List" has been removed per product decision —
+ * (The "Explicit Exclusion List" has been removed per product decision -
  *  no mediums are hard-blocked at listing time.)
  */
 
@@ -117,7 +117,7 @@ export const VALUATION_BANDS: ValuationBand[] = [
 export interface ScaleBand {
   id: string;
   label: string;
-  minIn: number; // longest side, inches — inclusive
+  minIn: number; // longest side, inches - inclusive
   maxIn: number | null; // exclusive
 }
 

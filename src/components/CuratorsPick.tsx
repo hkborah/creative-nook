@@ -10,7 +10,7 @@ const CURATED_QUOTES = [
   },
   {
     quote:
-      'Captured with haunting precision — this work carries the pulse of the contemporary moment with visceral intensity.',
+      'Captured with haunting precision - this work carries the pulse of the contemporary moment with visceral intensity.',
     curator: 'Marcus Thorne, Contemporary Arts',
   },
   {

@@ -1,5 +1,5 @@
 /**
- * Pricing engine unit tests — the plan's verification examples, executable.
+ * Pricing engine unit tests - the plan's verification examples, executable.
  * Run: npx tsx scripts/pricing.test.ts
  */
 import { computePayout, computePricing, DEFAULT_SETTINGS } from '../shared/pricing';

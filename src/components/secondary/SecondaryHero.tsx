@@ -3,16 +3,11 @@ import { focusRing, formatPct } from './utils';
 
 interface SecondaryHeroProps {
   premiumBps: number;
-  commissionBps: number;
   lotsCount: string | number;
 }
 
 /** Secondary Exchange hero with the sample-artwork mosaic. */
-export default function SecondaryHero({
-  premiumBps,
-  commissionBps,
-  lotsCount,
-}: SecondaryHeroProps) {
+export default function SecondaryHero({ premiumBps, lotsCount }: SecondaryHeroProps) {
   return (
     <>
       {/* Hero */}
@@ -33,7 +28,7 @@ export default function SecondaryHero({
             </h1>
             <p className="text-base sm:text-lg opacity-75 leading-relaxed max-w-xl mb-8">
               A considered marketplace for art that has already found its first home. Send us a work
-              whose chapter has closed — the Panel verifies it, documents it, insures it, and puts
+              whose chapter has closed - the Panel verifies it, documents it, insures it, and puts
               it in front of collectors who have been waiting.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 mb-10">
@@ -60,9 +55,9 @@ export default function SecondaryHero({
               </div>
               <div>
                 <dt className="text-[10px] uppercase tracking-[0.16em] opacity-60 mb-1">
-                  Seller’s commission
+                  Seller payout
                 </dt>
-                <dd className="font-display text-2xl">{formatPct(commissionBps)}</dd>
+                <dd className="font-display text-2xl">Contracted</dd>
               </div>
               <div>
                 <dt className="text-[10px] uppercase tracking-[0.16em] opacity-60 mb-1">
@@ -79,7 +74,7 @@ export default function SecondaryHero({
               <div className="aspect-[4/5] overflow-hidden bg-theme-border">
                 <img
                   src="/secondary/lots/barwe.svg"
-                  alt="The Cloud Series, 1994 — abstract composition in ochre, terracotta and cream"
+                  alt="The Cloud Series, 1994 - abstract composition in ochre, terracotta and cream"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -88,7 +83,7 @@ export default function SecondaryHero({
               <div className="aspect-[4/5] overflow-hidden bg-theme-border">
                 <img
                   src="/secondary/lots/gaitonde.svg"
-                  alt="Untitled, 1968 — abstract ink and wash composition"
+                  alt="Untitled, 1968 - abstract ink and wash composition"
                   className="w-full h-full object-cover"
                 />
               </div>

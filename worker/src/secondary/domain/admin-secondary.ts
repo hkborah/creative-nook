@@ -65,6 +65,57 @@ export async function setLotStatus(
   return { lot };
 }
 
+/** Patch a lot: lifecycle status and/or the close schedule (fixed date or rolling days). */
+export async function updateLot(
+  env: Env,
+  adminCtx: SecondaryUserCtx,
+  lotId: number,
+  patch: {
+    status?: string;
+    closesAt?: string | null;
+    closeMode?: 'fixed' | 'rolling';
+    closeAfterDays?: number | null;
+  },
+) {
+  const db = initSecondaryDb(env.SECONDARY_DB);
+  const context = await adminRepo.getLotWithContext(db, lotId);
+  if (!context) throw new NotFoundError('Lot not found', 'LOT_NOT_FOUND');
+  let lot = context.lot;
+  if (patch.status !== undefined) {
+    lot = (await setLotStatus(env, adminCtx, lotId, patch.status)).lot;
+  }
+  if (
+    patch.closesAt !== undefined ||
+    patch.closeMode !== undefined ||
+    patch.closeAfterDays !== undefined
+  ) {
+    const mode = patch.closeMode ?? (context.lot.closeMode as 'fixed' | 'rolling');
+    const days =
+      patch.closeAfterDays !== undefined ? patch.closeAfterDays : context.lot.closeAfterDays;
+    if (mode === 'rolling' && (!days || days < 1)) {
+      throw new ValidationError(
+        'closeAfterDays (1-90) is required when closeMode is rolling',
+        'INVALID_CLOSE_SCHEDULE',
+      );
+    }
+    let closesAt = patch.closesAt !== undefined ? patch.closesAt : context.lot.closesAt;
+    if (
+      mode === 'rolling' &&
+      (patch.closeMode !== undefined || patch.closeAfterDays !== undefined)
+    ) {
+      closesAt = new Date(Date.now() + (days ?? 1) * 86_400_000).toISOString();
+    }
+    const updated = await adminRepo.updateLotSchedule(db, lotId, {
+      closeMode: mode,
+      closeAfterDays: mode === 'rolling' ? (days ?? null) : null,
+      closesAt,
+    });
+    if (!updated) throw new InternalError('Could not update the lot schedule', 'LOT_UPDATE_FAILED');
+    lot = updated;
+  }
+  return { lot };
+}
+
 export async function listAdminSubmissions(env: Env) {
   const db = initSecondaryDb(env.SECONDARY_DB);
   return { submissions: await submissionsRepo.listAllSubmissions(db) };
@@ -101,6 +152,11 @@ export interface LotCreationInput {
   sellerCommissionBps?: number;
   opensAt?: string;
   closesAt?: string;
+  /** fixed (default) closes at closesAt; rolling closes closeAfterDays after the latest bid. */
+  closeMode?: 'fixed' | 'rolling';
+  closeAfterDays?: number;
+  /** Exact seller payout agreed before listing (defaults to the opening minimum). */
+  sellerContractedPaise?: number;
   status?: 'approved' | 'live';
   reasoning?: string;
   images?: string[];
@@ -134,19 +190,41 @@ export async function createLotFromSubmission(
     description: submission.description,
     provenanceSummary: submission.provenanceSummary,
   });
+  const sellerContractedPaise = input.sellerContractedPaise ?? input.basePricePaise;
+  if (sellerContractedPaise > input.basePricePaise) {
+    throw new ValidationError(
+      'The seller contracted amount cannot exceed the opening minimum price',
+      'CONTRACTED_ABOVE_BASE',
+    );
+  }
+  const closeMode = input.closeMode ?? 'fixed';
+  const closeAfterDays = closeMode === 'rolling' ? (input.closeAfterDays ?? null) : null;
+  if (closeMode === 'rolling' && (!closeAfterDays || closeAfterDays < 1)) {
+    throw new ValidationError(
+      'closeAfterDays is required when closeMode is rolling',
+      'INVALID_CLOSE_SCHEDULE',
+    );
+  }
+  const closesAt =
+    closeMode === 'rolling' && closeAfterDays
+      ? new Date(Date.now() + closeAfterDays * 86_400_000).toISOString()
+      : (input.closesAt ?? null);
   const lotNo = await adminRepo.nextLotNumber(db);
   const lotId = await adminRepo.insertLotReturningId(db, {
     lotNo,
     artworkId,
     consignorId: submission.consignorId,
     basePricePaise: input.basePricePaise,
+    sellerContractedPaise,
     estimateLowPaise: input.estimateLowPaise ?? null,
     estimateHighPaise: input.estimateHighPaise ?? null,
     bidIncrementPaise: input.bidIncrementPaise ?? 10000,
     buyerPremiumBps: input.buyerPremiumBps ?? 1250,
     sellerCommissionBps: input.sellerCommissionBps ?? 1000,
     opensAt: input.opensAt ?? null,
-    closesAt: input.closesAt ?? null,
+    closesAt,
+    closeMode,
+    closeAfterDays,
     status: input.status ?? 'approved',
   });
   await adminRepo.insertLotImages(

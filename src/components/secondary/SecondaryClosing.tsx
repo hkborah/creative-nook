@@ -6,7 +6,7 @@ interface SecondaryClosingProps {
   onExploreArtwork?: () => void;
 }
 
-/** Closing call to action — give your artwork its second act. */
+/** Closing call to action - give your artwork its second act. */
 export default function SecondaryClosing({ contactHref, onExploreArtwork }: SecondaryClosingProps) {
   return (
     <>
@@ -25,7 +25,7 @@ export default function SecondaryClosing({ contactHref, onExploreArtwork }: Seco
               Give your artwork its <i className="italic text-theme-accent">second act.</i>
             </h2>
             <p className="text-base opacity-70 leading-relaxed max-w-xl mx-auto mb-9">
-              Tell the Panel about the work you are ready to pass on — or the one you have been
+              Tell the Panel about the work you are ready to pass on - or the one you have been
               waiting to find. We will take it from there, carefully.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">

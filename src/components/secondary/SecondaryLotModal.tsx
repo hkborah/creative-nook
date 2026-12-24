@@ -5,7 +5,6 @@ import { logger } from '../../lib/logger';
 import { formatPaise } from '../../../shared/pricing';
 import { secondaryApi } from '../../lib/secondary';
 import {
-  estimateLabel,
   focusRing,
   formatEventDate,
   formatPct,
@@ -134,7 +133,7 @@ export default function SecondaryLotModal({
       const result = await secondaryApi.placeBid(detail.id, amountPaise, token);
       setBidRupees('');
       setBidSuccess(
-        `Bid placed — you hold the standing bid at ${formatPaise(result.highestBidPaise)}.`,
+        `Bid placed - you hold the standing bid at ${formatPaise(result.highestBidPaise)}.`,
       );
       setDetail((prev) =>
         prev
@@ -142,6 +141,7 @@ export default function SecondaryLotModal({
               ...prev,
               highestBidPaise: result.highestBidPaise,
               bidCount: result.bidCount,
+              closesAt: result.closesAt ?? prev.closesAt,
             }
           : prev,
       );
@@ -307,26 +307,33 @@ export default function SecondaryLotModal({
               <dl className="grid grid-cols-2 gap-px bg-theme-border border border-theme-border mb-4">
                 <div className="bg-theme-card p-3">
                   <dt className="text-[10px] uppercase tracking-[0.16em] opacity-60 mb-1">
-                    {detail?.highestBidPaise != null ? 'Current bid' : 'Opening bid'}
+                    Opening bid
                   </dt>
-                  <dd className="font-display text-xl">{formatPaise(currentBid)}</dd>
+                  <dd className="font-display text-xl">
+                    {formatPaise(detail?.basePricePaise ?? lot.basePricePaise)}
+                  </dd>
                 </div>
                 <div className="bg-theme-card p-3">
                   <dt className="text-[10px] uppercase tracking-[0.16em] opacity-60 mb-1">
-                    Estimate
+                    Current bid
                   </dt>
-                  <dd className="font-display text-xl leading-tight">
-                    {estimateLabel(detail ?? lot)}
-                  </dd>
+                  <dd className="font-display text-xl">{formatPaise(currentBid)}</dd>
                 </div>
               </dl>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-70 mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-70 mb-2">
                 <span className="inline-flex items-center gap-1.5">
                   <Clock size={14} aria-hidden="true" />
                   {countdown}
                 </span>
                 <span>Premium {formatPct(detail?.buyerPremiumBps ?? 1250)}</span>
               </div>
+              {detail?.closeMode === 'rolling' && detail.closeAfterDays ? (
+                <p className="text-[11px] opacity-60 mb-4">
+                  Rolling close: {detail.closeAfterDays} days from the latest bid
+                </p>
+              ) : (
+                <div className="mb-2" />
+              )}
 
               {isLive ? (
                 <div className="mb-4">
@@ -446,7 +453,7 @@ export default function SecondaryLotModal({
                   Bid history
                 </p>
                 {bids.length === 0 ? (
-                  <p className="text-xs opacity-60 mb-4">No bids yet — be the first.</p>
+                  <p className="text-xs opacity-60 mb-4">No bids yet - be the first.</p>
                 ) : (
                   <ul className="divide-y divide-theme-border border-y border-theme-border mb-2 max-h-56 overflow-y-auto">
                     {bids.map((bid) => (

@@ -63,7 +63,7 @@ export async function listAdminInvoices(db: DB) {
   return { invoices: await ordersRepo.listAllInvoices(db) };
 }
 
-/** KYC audit — approve or reject a seller. */
+/** KYC audit - approve or reject a seller. */
 export async function updateSellerKyc(db: DB, userId: string, kycStatus: 'approved' | 'rejected') {
   await sellersRepo.setSellerKycStatus(db, userId, kycStatus, new Date().toISOString());
   return { ok: true };
@@ -75,7 +75,7 @@ export async function markPayoutPaid(db: DB, id: number) {
   return { ok: true };
 }
 
-/** Inventory/SKU control — status + availability overrides. */
+/** Inventory/SKU control - status + availability overrides. */
 export async function patchAdminArtwork(
   db: DB,
   id: number,

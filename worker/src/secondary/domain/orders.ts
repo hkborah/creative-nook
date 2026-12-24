@@ -104,7 +104,7 @@ export async function verifyCheckoutOrder(
     lotId: order.lotId,
     eventType: 'sale_recorded',
     title: 'Sale recorded',
-    description: `Funds held in escrow — ${inr(order.totalPaise)}`,
+    description: `Funds held in escrow - ${inr(order.totalPaise)}`,
     actorType: 'system',
     actorName: 'Creative Nook',
     referenceType: 'order',
@@ -124,21 +124,24 @@ export async function releaseEscrow(env: Env, orderId: number) {
     throw new ConflictError('The order has not been paid yet', 'ORDER_NOT_PAID');
   }
   if (order.escrowStatus === 'released') return { order, alreadyReleased: true };
-  const commission = Math.round((order.finalPricePaise * order.sellerCommissionBps) / 10000);
-  const net = order.finalPricePaise - commission;
+  const context = await adminRepo.getLotWithContext(db, order.lotId);
+  // The seller receives the exact amount contracted before listing; the
+  // remaining spread above it is the platform's seller-side margin.
+  const contracted = context?.lot.sellerContractedPaise ?? 0;
+  const net = Math.min(order.finalPricePaise, contracted > 0 ? contracted : order.finalPricePaise);
+  const spread = order.finalPricePaise - net;
   const updated = await ordersRepo.applyEscrowRelease(db, orderId, {
-    sellerCommissionPaise: commission,
+    sellerCommissionPaise: spread,
     netToConsignorPaise: net,
     settledAt: nowIso(),
   });
   if (!updated) throw new InternalError('Could not release the escrow', 'ESCROW_RELEASE_FAILED');
-  const context = await adminRepo.getLotWithContext(db, order.lotId);
   await ledgerRepo.appendLedgerEvent(db, {
     artworkId: context?.artwork.id ?? null,
     lotId: order.lotId,
     eventType: 'escrow_released',
     title: 'Settlement complete',
-    description: `Consignor settled ${inr(net)} after ${inr(commission)} seller's commission`,
+    description: `Consignor settled ${inr(net)} as contracted before listing`,
     actorType: 'admin',
     actorName: 'Creative Nook',
     referenceType: 'order',

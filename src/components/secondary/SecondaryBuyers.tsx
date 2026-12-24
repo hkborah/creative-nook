@@ -5,7 +5,7 @@ const BUYER_POINTS = [
   {
     icon: Scale,
     title: 'A floor, set independently',
-    copy: 'The opening bid is the Panel’s minimum price, reached after valuation — not a seller’s guess.',
+    copy: 'The opening bid is the Panel’s minimum price, reached after valuation - not a seller’s guess.',
   },
   {
     icon: FileText,
@@ -24,7 +24,7 @@ const BUYER_POINTS = [
   },
 ];
 
-/** For buyers — the lot file and the paper trail. */
+/** For buyers - the lot file and the paper trail. */
 export default function SecondaryBuyers() {
   return (
     <>
@@ -36,7 +36,7 @@ export default function SecondaryBuyers() {
               <div className="aspect-[4/3] overflow-hidden bg-theme-border">
                 <img
                   src="/secondary/lots/barwe.svg"
-                  alt="Lot file illustration — The Cloud Series, 1994"
+                  alt="Lot file illustration - The Cloud Series, 1994"
                   loading="lazy"
                   className="w-full h-full object-cover"
                 />

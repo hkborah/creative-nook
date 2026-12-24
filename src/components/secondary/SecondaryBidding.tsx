@@ -21,7 +21,7 @@ const BIDDING_STEPS = [
   {
     n: '04',
     title: 'Highest bid at close wins',
-    copy: 'When the clock runs out, the highest bid wins. Every bid placed — winning or not — stays in the ledger.',
+    copy: 'When the clock runs out, the highest bid wins. Every bid placed - winning or not - stays in the ledger.',
   },
 ];
 
@@ -102,7 +102,7 @@ export default function SecondaryBidding() {
               <div className="mt-5 flex items-start gap-3 bg-theme-bg border border-theme-border p-4">
                 <Clock size={16} className="text-theme-accent mt-0.5 shrink-0" aria-hidden="true" />
                 <p className="text-xs opacity-70 leading-relaxed">
-                  At close, the highest recorded bid wins. Every bid — not only the winner — remains
+                  At close, the highest recorded bid wins. Every bid - not only the winner - remains
                   in the lot’s ledger, with bidder, time and amount.
                 </p>
               </div>

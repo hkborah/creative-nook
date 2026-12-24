@@ -5,7 +5,7 @@ const STEPS = [
   {
     icon: Send,
     title: 'Send it in',
-    copy: 'Tell us about the work — photographs, dimensions, paperwork and what you know of its history. We reply within two working days.',
+    copy: 'Tell us about the work - photographs, dimensions, paperwork and what you know of its history. We reply within two working days.',
   },
   {
     icon: Scale,
@@ -25,7 +25,7 @@ const STEPS = [
   {
     icon: Gavel,
     title: 'The auction',
-    copy: 'The lot goes live at the Panel’s minimum price. Bidders compete in clear increments — the highest bid when the lot closes wins.',
+    copy: 'The lot goes live at the Panel’s minimum price. Bidders compete in clear increments - the highest bid when the lot closes wins.',
   },
   {
     icon: Landmark,
@@ -34,7 +34,7 @@ const STEPS = [
   },
 ];
 
-/** "You send it. We do the rest." — the six stages. */
+/** "You send it. We do the rest." - the six stages. */
 export default function SecondaryProcess() {
   return (
     <>

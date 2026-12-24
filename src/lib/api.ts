@@ -1,5 +1,5 @@
 /**
- * API client — all calls go to the Cloudflare Worker.
+ * API client - all calls go to the Cloudflare Worker.
  * In dev, VITE_API_BASE_URL is unset and Vite proxies /api to wrangler dev.
  * In production, VITE_API_BASE_URL is the Worker origin (e.g.
  * https://creativenook-api.hkborah.workers.dev).

@@ -95,7 +95,7 @@ export async function markPendingOrdersFailed(db: DB, razorpayOrderId: string): 
 
 /**
  * Atomic payment finalization: mark order paid, flip the 1-of-1 artwork to sold,
- * insert the GST invoice and insert the held payout — all in one D1 batch.
+ * insert the GST invoice and insert the held payout - all in one D1 batch.
  */
 export async function applyOrderPaidBatch(
   db: DB,
@@ -141,7 +141,7 @@ export async function findInvoiceByOrderId(db: DB, orderId: number): Promise<Inv
 
 /**
  * Atomically increment the invoice counter for a financial year and return the
- * new sequence value (single D1 upsert statement — safe under concurrency).
+ * new sequence value (single D1 upsert statement - safe under concurrency).
  */
 export async function nextInvoiceSequence(db: DB, financialYear: number): Promise<number> {
   const name = `invoice-${financialYear}`;

@@ -67,7 +67,7 @@ app.post('/api/me/profile', requireAuth, async (c) => {
   return ok(c, result);
 });
 
-/** Direct image upload to R2 (artwork photos, verso scans) — approved sellers only. */
+/** Direct image upload to R2 (artwork photos, verso scans) - approved sellers only. */
 app.post(
   '/api/uploads',
   requireAuth,
@@ -104,7 +104,7 @@ app.get('/media/*', async (c) => {
   return new Response(obj.body, { headers });
 });
 
-/** Custom art commission request — verbatim flow (D1 + localStorage). */
+/** Custom art commission request - verbatim flow (D1 + localStorage). */
 app.post(
   '/api/custom-requests',
   requireAuth,

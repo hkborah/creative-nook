@@ -1,7 +1,7 @@
 import type { Env } from '../db/client';
 
 /**
- * Shiprocket service — pickup from the seller's registered location,
+ * Shiprocket service - pickup from the seller's registered location,
  * rate + courier selection, adhoc order creation. CN absorbs the cost.
  */
 

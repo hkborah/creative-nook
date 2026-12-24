@@ -20,7 +20,7 @@ const inputCls =
   'w-full bg-theme-card border border-theme-border p-3 text-sm focus:outline-none focus:border-theme-accent transition-colors';
 const labelCls = 'block text-xs uppercase tracking-wider mb-2 opacity-70';
 
-/** "Send it in" — consignment submission form with photo uploads. */
+/** "Send it in" - consignment submission form with photo uploads. */
 export default function SecondarySubmissionModal({
   isOpen,
   onClose,
@@ -136,7 +136,7 @@ export default function SecondarySubmissionModal({
             <h3 className="font-display text-2xl mb-2">Received.</h3>
             <p className="text-sm opacity-70 leading-relaxed mb-8 max-w-sm mx-auto">
               Your submission is with the Panel. If it is a fit, the Panel will value it, document
-              it and bring it to the room — we will be in touch within two working days.
+              it and bring it to the room - we will be in touch within two working days.
             </p>
             <button
               type="button"
@@ -246,7 +246,7 @@ export default function SecondarySubmissionModal({
                 value={provenanceSummary}
                 onChange={(e) => setProvenanceSummary(e.target.value)}
                 className={inputCls}
-                placeholder="Where it came from, exhibitions, certificates or catalogues — gaps are fine."
+                placeholder="Where it came from, exhibitions, certificates or catalogues - gaps are fine."
               />
             </div>
             <div>

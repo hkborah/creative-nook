@@ -4,7 +4,7 @@ import SectionHeading from './SectionHeading';
 const DISCLAIMERS = [
   {
     title: 'We don’t promise a rise in value.',
-    copy: 'Art is not a financial instrument. Past prices, here or anywhere else, are not a forecast.',
+    copy: 'Past prices, here or anywhere else, are not a forecast. We professionally value the art.',
   },
   {
     title: 'We don’t pretend to know what isn’t documented.',
@@ -16,11 +16,11 @@ const DISCLAIMERS = [
   },
   {
     title: 'We don’t promise a sale.',
-    copy: 'A lot may be passed in. If your work does not sell, there is no seller’s commission to pay.',
+    copy: 'A lot may be passed in. If your work does not sell, you owe nothing.',
   },
 ];
 
-/** What we don't claim — honest limits. */
+/** What we don't claim - honest limits. */
 export default function SecondaryDisclaimers() {
   return (
     <>

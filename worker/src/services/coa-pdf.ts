@@ -65,9 +65,9 @@ const MONTHS = [
 
 /** Format a date as "DD Month YYYY" (UTC), tolerating SQLite/ISO inputs. */
 export function formatCoaDate(value: string | null | undefined): string {
-  if (!value) return '—';
+  if (!value) return '-';
   const raw = value.trim();
-  if (!raw) return '—';
+  if (!raw) return '-';
   let date: Date | null = null;
   const stamp = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(raw);
   if (stamp) {
@@ -352,8 +352,8 @@ export async function buildCoaPdf(snapshot: CoaSnapshot, images: CoaImages): Pro
       'Artist contact details',
       `Address: ${snapshot.artistAddress}; Email: ${snapshot.artistEmail}; Telephone: ${snapshot.artistPhone}`,
     ],
-    ['Artist certificate reference no.', snapshot.artistReference ?? '—'],
-    ['Sales intermediary transaction reference', snapshot.saleReference ?? '—'],
+    ['Artist certificate reference no.', snapshot.artistReference ?? '-'],
+    ['Sales intermediary transaction reference', snapshot.saleReference ?? '-'],
     ['Date of sale', formatCoaDate(snapshot.saleDate)],
     ['Date of issue', formatCoaDate(snapshot.issuedAt)],
   ]);

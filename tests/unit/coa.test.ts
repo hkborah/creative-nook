@@ -31,7 +31,7 @@ describe('Certificate of Authenticity PDF', () => {
   it('formats SQLite and ISO dates as DD Month YYYY', () => {
     expect(formatCoaDate('2026-12-22 15:30:00')).toBe('22 December 2026');
     expect(formatCoaDate('2026-01-05T00:00:00.000Z')).toBe('05 January 2026');
-    expect(formatCoaDate(null)).toBe('—');
+    expect(formatCoaDate(null)).toBe('-');
   });
 
   it('builds a parseable PDF with the expected title', async () => {

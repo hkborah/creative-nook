@@ -110,7 +110,7 @@ export default function CertificateModal({ order, onClose }: CertificateModalPro
                     </p>
                     <p>
                       {mediumLabel}
-                      {artwork?.mediumSubvariant ? ` — ${artwork.mediumSubvariant}` : ''}
+                      {artwork?.mediumSubvariant ? ` - ${artwork.mediumSubvariant}` : ''}
                     </p>
                   </div>
                   <div>
@@ -143,7 +143,7 @@ export default function CertificateModal({ order, onClose }: CertificateModalPro
                   Movement / Style
                 </p>
                 <p className="text-sm">
-                  {artwork ? labelFor(artwork.movementTag, MOVEMENT_TAGS) : '—'}
+                  {artwork ? labelFor(artwork.movementTag, MOVEMENT_TAGS) : '-'}
                 </p>
               </div>
 

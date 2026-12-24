@@ -4,18 +4,18 @@ import SectionHeading from './SectionHeading';
 
 interface SecondaryCostsProps {
   premiumBps: number;
-  commissionBps: number;
+  sellerContractedPaise: number;
   exampleBase: number;
 }
 
 /** What it costs, both sides, with a worked example from the live terms. */
 export default function SecondaryCosts({
   premiumBps,
-  commissionBps,
+  sellerContractedPaise,
   exampleBase,
 }: SecondaryCostsProps) {
   const examplePremium = Math.round((exampleBase * premiumBps) / 10_000);
-  const exampleCommission = Math.round((exampleBase * commissionBps) / 10_000);
+  const exampleSellerReceives = Math.min(exampleBase, sellerContractedPaise);
   return (
     <>
       {/* What it costs */}
@@ -28,25 +28,25 @@ export default function SecondaryCosts({
                 Clear terms, <i className="italic text-theme-accent">both sides.</i>
               </>
             }
-            copy="No listing fee and no upfront charge for consignors. The Panel is paid only when a work sells, and buyers see the premium before they bid."
+            copy="No listing fee and no upfront charge for consignors. The Panel agrees fair value and your minimum payout before the work is listed, and buyers see the premium before they bid."
           />
           <div className="grid md:grid-cols-2 gap-8 mb-8">
             <div className="border border-theme-border bg-theme-bg p-8">
               <p className="text-xs uppercase tracking-[0.2em] text-theme-accent font-semibold mb-3">
                 For sellers
               </p>
-              <p className="font-display text-4xl sm:text-5xl mb-2">
-                {formatPct(commissionBps)}{' '}
-                <span className="text-base font-sans opacity-60 font-normal">
-                  seller’s commission
-                </span>
+              <p className="font-display text-2xl sm:text-3xl leading-snug mb-2">
+                We work with you to determine a fair value for the art before listing.
               </p>
-              <ul className="mt-6 space-y-3 text-sm opacity-75">
+              <p className="text-sm opacity-75 leading-relaxed mb-5">
+                You will know the minimum that you get paid before it goes up for auction.
+              </p>
+              <ul className="space-y-3 text-sm opacity-75">
                 {[
-                  'Charged only when your work sells.',
+                  'The amount is contracted with you before the work is listed, and paid exactly.',
                   'No listing fee and no upfront charge.',
                   'If the lot is passed in, nothing is owed.',
-                  'Settlement after the buyer’s funds clear in escrow.',
+                  'Sellers may want to maximize returns, and we agree: negotiate your contracted payout or an upside share with the Panel before listing.',
                 ].map((line) => (
                   <li key={line} className="flex gap-3">
                     <span
@@ -64,7 +64,7 @@ export default function SecondaryCosts({
               </p>
               <p className="font-display text-4xl sm:text-5xl mb-2">
                 {formatPct(premiumBps)}{' '}
-                <span className="text-base font-sans opacity-60 font-normal">buyer’s premium</span>
+                <span className="text-base font-sans opacity-60 font-normal">buyer's premium</span>
               </p>
               <ul className="mt-6 space-y-3 text-sm opacity-75">
                 {[
@@ -109,16 +109,18 @@ export default function SecondaryCosts({
                   Seller receives
                 </dt>
                 <dd className="font-display text-2xl sm:text-3xl">
-                  {formatPaise(exampleBase - exampleCommission)}
+                  {formatPaise(exampleSellerReceives)}
                 </dd>
                 <dd className="text-[11px] opacity-60 mt-1">
-                  Bid − {formatPaise(exampleCommission)} commission
+                  Exact amount contracted prior to listing
                 </dd>
               </div>
             </dl>
             <p className="mt-6 text-[11px] opacity-60 leading-relaxed">
-              Example figures use the current lot terms and exclude applicable taxes and delivery.
-              Your lot’s full breakdown is shown before payment.
+              Seller receives the exact amount as contracted prior to listing. Sellers may want to
+              maximize returns, and we agree: the contracted payout or an upside share can be
+              negotiated with the Panel before the work is listed. Example figures exclude
+              applicable taxes and delivery.
             </p>
           </div>
         </div>
