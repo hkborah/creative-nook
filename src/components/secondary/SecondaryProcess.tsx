@@ -10,7 +10,7 @@ const STEPS = [
   {
     icon: Scale,
     title: 'Panel review and valuation',
-    copy: 'Our valuers study the work, the artist and recent comparable sales, then set the minimum price the auction will open at.',
+    copy: 'Our valuers work with you to determine a fair value and your minimum payout, then set the initial bid the auction will open at, drawing on the artist, the period, condition and recent comparable sales.',
   },
   {
     icon: FileCheck2,

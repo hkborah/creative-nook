@@ -19,7 +19,7 @@ const LEDGER_STEPS = [
   {
     when: 'Day 07',
     title: 'Auction opened',
-    copy: 'The Panel’s minimum price and estimate range are published.',
+    copy: 'The agreed minimum price and initial bid are published.',
   },
   {
     when: 'Live',

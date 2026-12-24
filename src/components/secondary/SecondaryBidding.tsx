@@ -5,8 +5,8 @@ import SectionHeading from './SectionHeading';
 const BIDDING_STEPS = [
   {
     n: '01',
-    title: 'The Panel sets the minimum',
-    copy: 'Valuers fix the price at which bidding opens, alongside an estimate range. It is the floor, not a target.',
+    title: 'The Panel works with the seller',
+    copy: 'You state your minimum expectation, and our valuers offer expert help in setting the initial bid - weighing the artist, period, condition and recent comparable sales. It is the floor, not a target.',
   },
   {
     n: '02',
@@ -40,7 +40,7 @@ export default function SecondaryBidding() {
                   The highest bid <i className="italic text-theme-accent">wins.</i>
                 </>
               }
-              copy="The Secondary Exchange is an auction. The Panel’s valuers set the minimum price each lot opens at; collectors bid above it; when the lot closes, the highest bid takes the work."
+              copy="The Secondary Exchange is an auction. The Panel’s valuers work with the seller to set the minimum price each lot opens at; collectors bid above it; when the lot closes, the highest bid takes the work."
             />
             <ol className="space-y-6">
               {BIDDING_STEPS.map((step, index) => (
@@ -80,7 +80,7 @@ export default function SecondaryBidding() {
               <ul className="divide-y divide-theme-border border-y border-theme-border">
                 {[
                   {
-                    label: 'Opening bid · Panel minimum',
+                    label: 'Opening bid · Agreed minimum',
                     value: 12_000_000,
                     note: 'Where bidding starts',
                   },

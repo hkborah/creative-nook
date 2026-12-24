@@ -10,7 +10,7 @@ const FAQS = [
   },
   {
     q: 'How is the minimum price decided?',
-    a: 'The Panel’s valuers set it. They weigh the artist, period, medium, condition, dimensions, provenance and recent comparable sales. That minimum is the price at which bidding opens, and the estimate range is shown alongside it.',
+    a: 'The Panel works with the seller. You state your minimum expectation, and our valuers offer expert help in setting the initial bid - weighing the artist, period, medium, condition, dimensions, provenance and recent comparable sales. That agreed minimum is the price at which bidding opens.',
   },
   {
     q: 'How does bidding work?',

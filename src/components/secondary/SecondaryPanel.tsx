@@ -21,7 +21,7 @@ export default function SecondaryPanel() {
             {[
               {
                 role: 'The Valuer',
-                copy: 'Sets the minimum price and estimate range from the artist’s market, the period and comparable results.',
+                copy: 'Works with the seller and sets the opening minimum from the artist’s market, the period and comparable results.',
                 Icon: Scale,
               },
               {
