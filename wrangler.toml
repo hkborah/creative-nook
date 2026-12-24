@@ -44,6 +44,9 @@ CN_ADMIN_EMAILS = "ashna.mishra@creativenook.in"
 # listed here - Cloudflare rejects a secret whose binding name already exists.
 RAZORPAY_KEY_ID = "rzp_test_fallback"
 RAZORPAY_KEY_SECRET = "rzp_secret_fallback"
+# Explicit opt-in for the Secondary Exchange demo checkout (no real charge).
+# Remove this line (or set to "false") and configure real Razorpay keys + webhook to go live.
+SECONDARY_PAYMENTS_TEST_MODE = "true"
 RAZORPAY_WEBHOOK_SECRET = ""
 SHIPROCKET_EMAIL = ""
 SHIPROCKET_PASSWORD = ""

@@ -1,17 +1,47 @@
 import type { Env } from '../../db/client';
-import { ConflictError, ForbiddenError, InternalError, NotFoundError } from '../../core/errors';
+import {
+  ConflictError,
+  ExternalServiceError,
+  ForbiddenError,
+  InternalError,
+  NotFoundError,
+  ValidationError,
+} from '../../core/errors';
 import { initSecondaryDb } from '../db/client';
 import * as adminRepo from '../data/repositories/admin-secondary-repository';
 import * as bidsRepo from '../data/repositories/bids-repository';
 import * as ledgerRepo from '../data/repositories/ledger-repository';
 import * as ordersRepo from '../data/repositories/orders-repository';
-import { createRazorpayOrder, verifyRazorpaySignature } from '../../services/razorpay';
+import {
+  createRazorpayOrder,
+  razorpayEnv,
+  verifyRazorpaySignature,
+  verifyRazorpayWebhook,
+} from '../../services/razorpay';
 import { nowIso } from './dates';
 import { inr } from './money';
 import type { SecondaryUserCtx } from './submissions';
 
+/** True only when Razorpay keys are absent AND the demo test mode is explicitly enabled. */
+export function secondaryTestModeEnabled(env: Env): boolean {
+  const cfg = razorpayEnv(env);
+  return !cfg.configured && env.SECONDARY_PAYMENTS_TEST_MODE === 'true';
+}
+
+function assertSecondaryPaymentsAvailable(env: Env): void {
+  const cfg = razorpayEnv(env);
+  if (!cfg.configured && env.SECONDARY_PAYMENTS_TEST_MODE !== 'true') {
+    throw new ExternalServiceError(
+      'Secondary Exchange payments are not configured',
+      'PAYMENTS_NOT_CONFIGURED',
+    );
+  }
+}
+
 /** Start checkout for a closed lot as its winning bidder (creates the escrow order). */
 export async function createCheckoutOrder(env: Env, ctx: SecondaryUserCtx, lotId: number) {
+  // Fail closed when live keys are missing and test mode was not explicitly enabled.
+  assertSecondaryPaymentsAvailable(env);
   const db = initSecondaryDb(env.SECONDARY_DB);
   const context = await adminRepo.getLotWithContext(db, lotId);
   if (!context) throw new NotFoundError('Lot not found', 'LOT_NOT_FOUND');
@@ -96,15 +126,28 @@ export async function verifyCheckoutOrder(
     throw new ForbiddenError('This order does not belong to you', 'NOT_ORDER_OWNER');
   }
   if (order.paymentStatus === 'paid') return { order, alreadyPaid: true };
-  const verified = await verifyRazorpaySignature(
-    env,
-    order.paymentRef ?? '',
-    input.razorpayPaymentId ?? '',
-    input.razorpaySignature ?? '',
-  );
-  if (!verified) {
-    throw new ForbiddenError('Payment signature mismatch', 'INVALID_PAYMENT_SIGNATURE');
+  if (!secondaryTestModeEnabled(env)) {
+    assertSecondaryPaymentsAvailable(env);
+    const verified = await verifyRazorpaySignature(
+      env,
+      order.paymentRef ?? '',
+      input.razorpayPaymentId ?? '',
+      input.razorpaySignature ?? '',
+    );
+    if (!verified) {
+      throw new ForbiddenError('Payment signature mismatch', 'INVALID_PAYMENT_SIGNATURE');
+    }
   }
+  const updated = await finalizePaidOrder(env, orderId);
+  return { order: updated, alreadyPaid: false };
+}
+
+/** Finalize a verified payment: paid, escrow funded, lot sold, bid winning, ledger entry. */
+async function finalizePaidOrder(env: Env, orderId: number) {
+  const db = initSecondaryDb(env.SECONDARY_DB);
+  const order = await ordersRepo.findOrderById(db, orderId);
+  if (!order) throw new NotFoundError('Order not found', 'ORDER_NOT_FOUND');
+  if (order.paymentStatus === 'paid') return order;
   const context = await adminRepo.getLotWithContext(db, order.lotId);
   if (!context) throw new NotFoundError('Lot not found', 'LOT_NOT_FOUND');
   await ordersRepo.applyPaymentFinalizedBatch(db, {
@@ -125,7 +168,36 @@ export async function verifyCheckoutOrder(
     isPublic: 1,
   });
   const updated = await ordersRepo.findOrderById(db, orderId);
-  return { order: updated, alreadyPaid: false };
+  if (!updated) throw new InternalError('Could not finalize the order', 'ORDER_FINALIZE_FAILED');
+  return updated;
+}
+
+/** Razorpay webhook for Secondary Exchange orders (payment.captured). */
+export async function handleSecondaryRazorpayWebhook(env: Env, rawBody: string, signature: string) {
+  const cfg = razorpayEnv(env);
+  if (!cfg.configured || !cfg.webhookSecret) {
+    throw new ExternalServiceError(
+      'Secondary Exchange payments are not configured',
+      'PAYMENTS_NOT_CONFIGURED',
+    );
+  }
+  const valid = await verifyRazorpayWebhook(env, rawBody, signature);
+  if (!valid) throw new ForbiddenError('Invalid webhook signature', 'INVALID_WEBHOOK_SIGNATURE');
+  let event: { event?: string; payload?: { payment?: { entity?: { order_id?: string } } } };
+  try {
+    event = JSON.parse(rawBody) as typeof event;
+  } catch {
+    throw new ValidationError('Invalid JSON body', 'INVALID_JSON');
+  }
+  const payment = event.payload?.payment?.entity;
+  if (event.event !== 'payment.captured' || !payment?.order_id) {
+    return { received: true, processed: false };
+  }
+  const db = initSecondaryDb(env.SECONDARY_DB);
+  const order = await ordersRepo.findOrderByPaymentRef(db, payment.order_id);
+  if (!order) return { received: true, processed: false };
+  const finalized = await finalizePaidOrder(env, order.id);
+  return { received: true, processed: true, order: finalized };
 }
 
 /** Release escrow after confirmed delivery (admin action): settles the consignor. */

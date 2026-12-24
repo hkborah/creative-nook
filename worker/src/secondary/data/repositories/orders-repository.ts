@@ -24,7 +24,7 @@ export async function findOrderByLotId(db: SecondaryDB, lotId: number): Promise<
 export async function listOrdersForBuyer(db: SecondaryDB, clerkUserId: string) {
   return db
     .select({
-      order: orderColumns,
+      ...orderColumns,
       lotNo: lots.lotNo,
       artistName: artworks.artistName,
       artworkTitle: artworks.title,
@@ -40,7 +40,7 @@ export async function listOrdersForBuyer(db: SecondaryDB, clerkUserId: string) {
 export async function listAllOrders(db: SecondaryDB) {
   return db
     .select({
-      order: orderColumns,
+      ...orderColumns,
       lotNo: lots.lotNo,
       artistName: artworks.artistName,
       artworkTitle: artworks.title,
@@ -105,5 +105,18 @@ export async function applyEscrowRelease(
     })
     .where(eq(orders.id, orderId))
     .returning(orderColumns);
+  return row ?? null;
+}
+
+/** Find the escrow order by its Razorpay order id (webhook payment capture). */
+export async function findOrderByPaymentRef(
+  db: SecondaryDB,
+  paymentRef: string,
+): Promise<OrderRow | null> {
+  const [row] = await db
+    .select(orderColumns)
+    .from(orders)
+    .where(eq(orders.paymentRef, paymentRef))
+    .limit(1);
   return row ?? null;
 }

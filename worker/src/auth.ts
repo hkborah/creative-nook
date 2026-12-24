@@ -29,9 +29,9 @@ export async function requireAuth(c: Context<{ Bindings: Env }>, next: Next) {
 
   let claims;
   try {
-    claims = await verifyToken(token, {
-      secretKey: c.env.CLERK_SECRET_KEY,
-    });
+    claims = c.env.CLERK_JWT_KEY
+      ? await verifyToken(token, { jwtKey: c.env.CLERK_JWT_KEY })
+      : await verifyToken(token, { secretKey: c.env.CLERK_SECRET_KEY });
   } catch {
     throw new UnauthorizedError('Invalid or expired token');
   }

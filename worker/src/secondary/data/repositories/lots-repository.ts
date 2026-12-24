@@ -65,7 +65,7 @@ async function hydrate(
     .all();
   const imageMap = new Map<number, PublicLotImage[]>();
   for (const img of imageRows) {
-    const url = img.url ?? (img.r2Key ? `/api/secondary/media/${img.r2Key}` : null);
+    const url = img.url ?? (img.r2Key ? `/media/${img.r2Key}` : null);
     if (!url) continue;
     const list = imageMap.get(img.artworkId) ?? [];
     list.push({ url, kind: img.kind, caption: img.caption });

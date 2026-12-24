@@ -3,6 +3,12 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHmac, generateKeyPairSync, sign } from 'node:crypto';
+import {
+  signSubmissionMediaUrl,
+  verifySubmissionMediaSignature,
+} from '../../worker/src/secondary/domain/media';
+import { handleSecondaryRazorpayWebhook } from '../../worker/src/secondary/domain/orders';
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'node_modules/.cache/p2-test-worker');
@@ -11,6 +17,36 @@ let mf: Miniflare;
 
 function api(pathname: string, init?: Record<string, unknown>) {
   return mf.dispatchFetch(`http://localhost${pathname}`, init as never);
+}
+
+/* Test-only Clerk-class session JWTs signed RS256; verified locally via CLERK_JWT_KEY. */
+const TEST_JWT_KEYS = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const TEST_JWT_PUBLIC_KEY = TEST_JWT_KEYS.publicKey
+  .export({ type: 'spki', format: 'pem' })
+  .toString();
+
+function mintToken(input: { sub: string; email: string; first?: string; last?: string }): string {
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from(
+    JSON.stringify({ alg: 'RS256', typ: 'JWT', cat: 'cl_B7d4PD111AAA' }),
+  ).toString('base64url');
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: input.sub,
+      email: input.email,
+      first_name: input.first ?? 'Test',
+      last_name: input.last ?? 'User',
+      iat: now,
+      nbf: now - 5,
+      exp: now + 3600,
+    }),
+  ).toString('base64url');
+  const sig = sign(
+    'RSA-SHA256',
+    Buffer.from(`${header}.${payload}`),
+    TEST_JWT_KEYS.privateKey,
+  ).toString('base64url');
+  return `${header}.${payload}.${sig}`;
 }
 
 beforeAll(async () => {
@@ -39,6 +75,8 @@ beforeAll(async () => {
         SHIPROCKET_PASSWORD: '',
         SHIPROCKET_WEBHOOK_TOKEN: 'sr-webhook-dev-token',
         CLERK_SECRET_KEY: 'sk_test_dummy',
+        CLERK_JWT_KEY: TEST_JWT_PUBLIC_KEY,
+        SECONDARY_PAYMENTS_TEST_MODE: 'true',
         FRONTEND_ORIGIN: 'http://localhost:5173',
       },
     }),
@@ -365,6 +403,8 @@ async function secondaryEnv(): Promise<Env> {
     RAZORPAY_KEY_ID: 'rzp_test_fallback',
     RAZORPAY_KEY_SECRET: 'rzp_secret_fallback',
     RAZORPAY_WEBHOOK_SECRET: '',
+    CLERK_SECRET_KEY: 'sk_test_dummy',
+    SECONDARY_PAYMENTS_TEST_MODE: 'true',
   } as unknown as Env;
 }
 
@@ -461,11 +501,11 @@ describe('Secondary Exchange Phase 2 (submissions, bids, checkout, panel)', () =
       artistName: 'Test Artist',
       title: 'Test Painting',
       medium: 'Oil on canvas',
-      images: ['/media/secondary-submissions/user_buyer_flow/submission-test.jpg'],
+      images: ['secondary-submissions/user_buyer_flow/submission-test.jpg'],
     });
     expect(res.submission.status).toBe('submitted');
     expect(res.submission.imagesJson).toBe(
-      '["/media/secondary-submissions/user_buyer_flow/submission-test.jpg"]',
+      '["secondary-submissions/user_buyer_flow/submission-test.jpg"]',
     );
     const mine = await listMySubmissions(env, buyer);
     expect(mine.submissions.some((s) => s.title === 'Test Painting')).toBe(true);
@@ -476,7 +516,7 @@ describe('Secondary Exchange Phase 2 (submissions, bids, checkout, panel)', () =
       createSubmission(env, buyer, {
         artistName: 'Test Artist',
         title: 'Bad Image',
-        images: ['/media/secondary-submissions/someone_else/photo.jpg'],
+        images: ['secondary-submissions/someone_else/photo.jpg'],
       }),
     ).rejects.toMatchObject({ code: 'INVALID_IMAGE_REFERENCE' });
   });
@@ -600,5 +640,282 @@ describe('Secondary Exchange Phase 2 (submissions, bids, checkout, panel)', () =
     const publicList = await api('/api/secondary/lots');
     const body = (await publicList.json()) as { data: { lots: Array<{ id: number }> } };
     expect(body.data.lots.some((l) => l.id === converted.lot.id)).toBe(true);
+  });
+
+  it('fails closed when payments are not configured and test mode is not enabled', async () => {
+    const env = await secondaryEnv();
+    const failClosed = { ...env, SECONDARY_PAYMENTS_TEST_MODE: undefined } as unknown as Env;
+    await expect(createCheckoutOrder(failClosed, buyer, 1)).rejects.toMatchObject({
+      code: 'PAYMENTS_NOT_CONFIGURED',
+    });
+  });
+
+  it('verifies the secondary Razorpay webhook signature and finalizes idempotently', async () => {
+    const env = await secondaryEnv();
+    const realKeys = {
+      ...env,
+      RAZORPAY_KEY_ID: 'rzp_live_test',
+      RAZORPAY_KEY_SECRET: 'secret',
+      RAZORPAY_WEBHOOK_SECRET: 'whsec_test',
+    } as unknown as Env;
+    const order = await env.SECONDARY_DB.prepare(
+      'SELECT id, payment_ref FROM orders ORDER BY id DESC LIMIT 1',
+    ).first<{ id: number; payment_ref: string }>();
+    expect(order?.payment_ref).toBeTruthy();
+    const body = JSON.stringify({
+      event: 'payment.captured',
+      payload: { payment: { entity: { id: 'pay_wh_1', order_id: order?.payment_ref } } },
+    });
+    const sig = createHmac('sha256', 'whsec_test').update(body).digest('hex');
+    const processed = await handleSecondaryRazorpayWebhook(realKeys, body, sig);
+    expect(processed.received).toBe(true);
+    expect(processed.processed).toBe(true);
+    await expect(
+      handleSecondaryRazorpayWebhook(realKeys, body, 'bad-signature'),
+    ).rejects.toMatchObject({ code: 'INVALID_WEBHOOK_SIGNATURE' });
+    const unknownBody = JSON.stringify({
+      event: 'payment.captured',
+      payload: { payment: { entity: { order_id: 'order_unknown' } } },
+    });
+    const unknownSig = createHmac('sha256', 'whsec_test').update(unknownBody).digest('hex');
+    const ignored = await handleSecondaryRazorpayWebhook(realKeys, unknownBody, unknownSig);
+    expect(ignored.processed).toBe(false);
+    // HTTP webhook route is fail-closed without configured keys/secret.
+    const httpRes = await api('/api/secondary/razorpay/webhook', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-razorpay-signature': 'x' },
+      body: '{}',
+    });
+    expect(httpRes.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('keeps submission media private behind signed URLs and publishes only on conversion', async () => {
+    const env = await secondaryEnv();
+    const r2 = await mf.getR2Bucket('MEDIA');
+    const key = 'secondary-submissions/user_buyer_flow/photo.jpg';
+    await r2.put(key, new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), {
+      httpMetadata: { contentType: 'image/jpeg' },
+    });
+    expect((await api('/media/' + key)).status).toBe(404);
+    const signed = await signSubmissionMediaUrl(env, key);
+    const params = new URL('http://x' + signed).searchParams;
+    expect(await verifySubmissionMediaSignature(env, key, params.get('exp') ?? '', 'bad')).toBe(
+      false,
+    );
+    const good = await api(signed);
+    expect(good.status).toBe(200);
+    expect(good.headers.get('content-type')).toContain('image/jpeg');
+    const bad = await api(signed.replace(/sig=[a-f0-9]+/, 'sig=deadbeef'));
+    expect(bad.status).toBe(403);
+
+    const sub = await createSubmission(env, buyer, {
+      artistName: 'Media Artist',
+      title: 'Media Work',
+      medium: 'Photography',
+      images: [key],
+    });
+    const converted = await createLotFromSubmission(env, admin, sub.submission.id, {
+      basePricePaise: 2_000_000,
+      status: 'live',
+    });
+    const detail = await api('/api/secondary/lots/' + converted.lot.id);
+    const body = (await detail.json()) as {
+      data: { lot: { images: Array<{ url: string }> } };
+    };
+    expect(body.data.lot.images[0]?.url).toMatch(/^\/media\/secondary-lots\//);
+    const publicImg = await api(body.data.lot.images[0]!.url);
+    expect(publicImg.status).toBe(200);
+    const adminList = await listAdminSubmissions(env);
+    const row = adminList.submissions.find((s) => s.submission.title === 'Media Work');
+    expect(row?.images[0]?.url).toContain('/api/secondary/media/');
+    expect((await api(row?.images[0]?.url ?? '')).status).toBe(200);
+  });
+});
+
+describe('Secondary Exchange authenticated HTTP flow (signed Clerk JWTs)', () => {
+  const buyerToken = mintToken({ sub: 'user_http_buyer', email: 'http.buyer@test.dev' });
+  const buyer2Token = mintToken({ sub: 'user_http_buyer2', email: 'http.buyer2@test.dev' });
+  const sellerToken = mintToken({ sub: 'user_http_seller', email: 'http.seller@test.dev' });
+  const adminToken = mintToken({
+    sub: 'user_http_admin',
+    email: 'hkborah@gmail.com',
+    first: 'Platform',
+    last: 'Admin',
+  });
+  const authHeaders = (token: string) => ({
+    authorization: `Bearer ${token}`,
+    'content-type': 'application/json',
+  });
+
+  it('rejects missing and tampered tokens', async () => {
+    expect((await api('/api/secondary/submissions/mine')).status).toBe(401);
+    const tampered = buyerToken.slice(0, -2) + (buyerToken.endsWith('AA') ? 'BB' : 'AA');
+    const res = await api('/api/secondary/submissions/mine', {
+      headers: { authorization: `Bearer ${tampered}` },
+    });
+    expect(res.status).toBe(401);
+  });
+
+  it('runs upload, submission, bid, close, checkout, verify and delivery over HTTP', async () => {
+    // Upload a real (tiny) JPEG through the authenticated endpoint.
+    const upload = await api('/api/secondary/uploads', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${sellerToken}`,
+        'content-type': 'image/jpeg',
+        'x-content-type': 'image/jpeg',
+        'x-filename': 'http.jpg',
+      },
+      body: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]),
+    });
+    expect(upload.status).toBe(201);
+    const uploadBody = (await upload.json()) as {
+      data: { key: string; url: string; expiresInSeconds: number };
+    };
+    expect(uploadBody.data.key.startsWith('secondary-submissions/user_http_seller/')).toBe(true);
+    expect(uploadBody.data.url).toContain('/api/secondary/media/');
+    expect((await api(uploadBody.data.url)).status).toBe(200);
+    expect((await api('/media/' + uploadBody.data.key)).status).toBe(404);
+
+    // Buyer submits the work with the uploaded key.
+    const subRes = await api('/api/secondary/submissions', {
+      method: 'POST',
+      headers: authHeaders(sellerToken),
+      body: JSON.stringify({
+        artistName: 'HTTP Artist',
+        title: 'HTTP Work',
+        medium: 'Oil',
+        images: [uploadBody.data.key],
+      }),
+    });
+    expect(subRes.status).toBe(201);
+    const subBody = (await subRes.json()) as { data: { submission: { id: number } } };
+
+    // Non-admin cannot convert.
+    const forbidden = await api(
+      `/api/admin/secondary/submissions/${subBody.data.submission.id}/lot`,
+      {
+        method: 'POST',
+        headers: authHeaders(buyerToken),
+        body: JSON.stringify({ basePricePaise: 1_000_000 }),
+      },
+    );
+    expect(forbidden.status).toBe(403);
+
+    // Admin converts to a live lot.
+    const closesAt = new Date(Date.now() + 86_400_000).toISOString();
+    const convertRes = await api(
+      `/api/admin/secondary/submissions/${subBody.data.submission.id}/lot`,
+      {
+        method: 'POST',
+        headers: authHeaders(adminToken),
+        body: JSON.stringify({
+          basePricePaise: 1_000_000,
+          sellerContractedPaise: 900_000,
+          status: 'live',
+          closeMode: 'fixed',
+          closesAt,
+        }),
+      },
+    );
+    expect(convertRes.status).toBe(201);
+    const convertBody = (await convertRes.json()) as { data: { lot: { id: number } } };
+    const lotId = convertBody.data.lot.id;
+
+    // First bid from buyer, higher bid from buyer2.
+    const bid1 = await api(`/api/secondary/lots/${lotId}/bids`, {
+      method: 'POST',
+      headers: authHeaders(buyerToken),
+      body: JSON.stringify({ amountPaise: 1_000_000 }),
+    });
+    expect(bid1.status).toBe(201);
+    const bid2 = await api(`/api/secondary/lots/${lotId}/bids`, {
+      method: 'POST',
+      headers: authHeaders(buyer2Token),
+      body: JSON.stringify({ amountPaise: 1_010_000 }),
+    });
+    expect(bid2.status).toBe(201);
+    // Below increment → 400 BID_TOO_LOW.
+    const low = await api(`/api/secondary/lots/${lotId}/bids`, {
+      method: 'POST',
+      headers: authHeaders(buyerToken),
+      body: JSON.stringify({ amountPaise: 1_015_000 }),
+    });
+    expect(low.status).toBe(400);
+    expect(((await low.json()) as { error: { code: string } }).error.code).toBe('BID_TOO_LOW');
+
+    // Admin closes the lot.
+    const closeRes = await api(`/api/admin/secondary/lots/${lotId}`, {
+      method: 'PATCH',
+      headers: authHeaders(adminToken),
+      body: JSON.stringify({ status: 'closed' }),
+    });
+    expect(closeRes.status).toBe(200);
+
+    // Non-winner cannot check out.
+    const notWinner = await api(`/api/secondary/lots/${lotId}/checkout`, {
+      method: 'POST',
+      headers: authHeaders(buyerToken),
+      body: '{}',
+    });
+    expect(notWinner.status).toBe(403);
+
+    // Winner checks out in explicit test mode.
+    const checkoutRes = await api(`/api/secondary/lots/${lotId}/checkout`, {
+      method: 'POST',
+      headers: authHeaders(buyer2Token),
+      body: '{}',
+    });
+    expect(checkoutRes.status).toBe(201);
+    const checkoutBody = (await checkoutRes.json()) as {
+      data: { order: { id: number; totalPaise: number } };
+    };
+    expect(checkoutBody.data.order.totalPaise).toBe(
+      1_010_000 + Math.round((1_010_000 * 1250) / 10000),
+    );
+
+    const verifyRes = await api(`/api/secondary/orders/${checkoutBody.data.order.id}/verify`, {
+      method: 'POST',
+      headers: authHeaders(buyer2Token),
+      body: JSON.stringify({ razorpayPaymentId: 'pay_http', razorpaySignature: 'test-mode' }),
+    });
+    expect(verifyRes.status).toBe(200);
+    const verifyBody = (await verifyRes.json()) as {
+      data: { order: { paymentStatus: string; escrowStatus: string } };
+    };
+    expect(verifyBody.data.order.paymentStatus).toBe('paid');
+    expect(verifyBody.data.order.escrowStatus).toBe('funded');
+
+    const ordersRes = await api('/api/secondary/orders', {
+      headers: { authorization: `Bearer ${buyer2Token}` },
+    });
+    const ordersBody = (await ordersRes.json()) as {
+      data: { orders: Array<{ id: number }> };
+    };
+    expect(ordersBody.data.orders.some((o) => o.id === checkoutBody.data.order.id)).toBe(true);
+
+    const delivered = await api(
+      `/api/admin/secondary/orders/${checkoutBody.data.order.id}/delivered`,
+      {
+        method: 'PATCH',
+        headers: authHeaders(adminToken),
+        body: '{}',
+      },
+    );
+    expect(delivered.status).toBe(200);
+    const deliveredBody = (await delivered.json()) as {
+      data: { order: { escrowStatus: string; netToConsignorPaise: number } };
+    };
+    expect(deliveredBody.data.order.escrowStatus).toBe('released');
+    expect(deliveredBody.data.order.netToConsignorPaise).toBe(900_000);
+
+    const ledgerRes = await api(`/api/secondary/lots/${lotId}/ledger`);
+    const ledgerBody = (await ledgerRes.json()) as {
+      data: { events: Array<{ eventType: string }> };
+    };
+    const types = ledgerBody.data.events.map((e) => e.eventType);
+    expect(types).toContain('auction_closed');
+    expect(types).toContain('sale_recorded');
+    expect(types).toContain('escrow_released');
   });
 });

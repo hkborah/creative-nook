@@ -81,14 +81,15 @@ export async function insertLotReturningId(
 export async function insertLotImages(
   db: SecondaryDB,
   artworkId: number,
-  images: Array<{ url: string; kind?: string; caption?: string | null }>,
+  images: Array<{ url?: string; r2Key?: string; kind?: string; caption?: string | null }>,
 ) {
   for (const [index, img] of images.entries()) {
     await db
       .insert(lotImages)
       .values({
         artworkId,
-        url: img.url,
+        url: img.url ?? null,
+        r2Key: img.r2Key ?? null,
         kind: img.kind ?? 'obverse',
         caption: img.caption ?? null,
         sortOrder: index,

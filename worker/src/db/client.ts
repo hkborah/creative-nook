@@ -25,6 +25,10 @@ export interface Env {
   SHIPROCKET_PASSWORD: string;
   SHIPROCKET_WEBHOOK_TOKEN: string;
   CLERK_SECRET_KEY: string;
+  /** Optional PEM public key for local Clerk JWT verification (avoids Backend API JWKS fetch). */
+  CLERK_JWT_KEY?: string;
   CLERK_PUBLISHABLE_KEY: string;
+  /** Secondary Exchange payments: explicit demo test-mode opt-in ("true"). Fail-closed otherwise. */
+  SECONDARY_PAYMENTS_TEST_MODE?: string;
   FRONTEND_ORIGIN: string;
 }

@@ -2,9 +2,11 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../../db/client';
 import { ok, parseOrThrow, readJson } from '../../core/http';
+import { ForbiddenError, NotFoundError } from '../../core/errors';
 import { requireAuth } from '../../auth';
 import { rateLimit } from '../../middleware/rate-limit';
-import { storeSecondarySubmissionImage } from '../../domain/uploads';
+import { ALLOWED_IMAGE_TYPES, storeSecondarySubmissionImage } from '../../domain/uploads';
+import { signSubmissionMediaUrl, verifySubmissionMediaSignature } from '../domain/media';
 import * as lots from '../domain/lots';
 import * as submissions from '../domain/submissions';
 import * as bids from '../domain/bids';
@@ -87,7 +89,8 @@ app.post(
       filename: c.req.header('x-filename') ?? 'image.jpg',
       data: buffer,
     });
-    return ok(c, { url: `/media/${stored.key}`, key: stored.key }, 201);
+    const url = await signSubmissionMediaUrl(c.env, stored.key);
+    return ok(c, { key: stored.key, url, expiresInSeconds: 3600 }, 201);
   },
 );
 
@@ -166,5 +169,50 @@ app.post(
 app.get('/api/secondary/orders', requireAuth, async (c) =>
   ok(c, await orders.listMyOrders(c.env, userCtx(c))),
 );
+
+/** Razorpay webhook for secondary orders (HMAC verified, fail-closed). */
+app.post(
+  '/api/secondary/razorpay/webhook',
+  rateLimit({
+    scope: 'secondary-webhook',
+    limit: 120,
+    windowSeconds: 60,
+    key: (c) => c.req.header('cf-connecting-ip') ?? 'unknown',
+  }),
+  async (c) => {
+    const rawBody = await c.req.text();
+    const signature = c.req.header('x-razorpay-signature') ?? '';
+    return ok(c, await orders.handleSecondaryRazorpayWebhook(c.env, rawBody, signature));
+  },
+);
+
+/** Signed, time-limited delivery for private consignment uploads. */
+app.get('/api/secondary/media/*', async (c) => {
+  const prefix = '/api/secondary/media/';
+  let key: string;
+  try {
+    key = decodeURIComponent(c.req.path.slice(prefix.length));
+  } catch {
+    throw new NotFoundError('Media not found');
+  }
+  if (!key.startsWith('secondary-submissions/')) throw new NotFoundError('Media not found');
+  const exp = c.req.query('exp') ?? '';
+  const sig = c.req.query('sig') ?? '';
+  const valid = await verifySubmissionMediaSignature(c.env, key, exp, sig);
+  if (!valid) throw new ForbiddenError('Invalid or expired media link', 'INVALID_MEDIA_SIGNATURE');
+  const obj = await c.env.MEDIA.get(key);
+  if (!obj) throw new NotFoundError('Media not found');
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  const ct = (headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
+  if (!ALLOWED_IMAGE_TYPES.has(ct)) {
+    headers.set('Content-Type', 'application/octet-stream');
+    headers.set('Content-Disposition', 'attachment');
+  }
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
+  headers.set('Cache-Control', 'private, max-age=300');
+  return new Response(obj.body, { headers });
+});
 
 export default app;

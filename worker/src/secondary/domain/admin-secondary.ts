@@ -7,6 +7,11 @@ import * as ledgerRepo from '../data/repositories/ledger-repository';
 import * as panelRepo from '../data/repositories/panel-repository';
 import * as submissionsRepo from '../data/repositories/submissions-repository';
 import { inr } from './money';
+import {
+  copySubmissionImagesToLot,
+  parseSubmissionImageKeys,
+  signSubmissionMediaUrl,
+} from './media';
 import type { SecondaryUserCtx } from './submissions';
 
 const LOT_STATUSES = ['approved', 'live', 'closed', 'unsold', 'withdrawn'];
@@ -124,7 +129,19 @@ export async function updateLot(
 
 export async function listAdminSubmissions(env: Env) {
   const db = initSecondaryDb(env.SECONDARY_DB);
-  return { submissions: await submissionsRepo.listAllSubmissions(db) };
+  const rows = await submissionsRepo.listAllSubmissions(db);
+  const submissions = await Promise.all(
+    rows.map(async (row) => ({
+      ...row,
+      images: await Promise.all(
+        parseSubmissionImageKeys(row.submission.imagesJson).map(async (key) => ({
+          key,
+          url: await signSubmissionMediaUrl(env, key),
+        })),
+      ),
+    })),
+  );
+  return { submissions };
 }
 
 export async function updateSubmissionStatus(
@@ -185,7 +202,10 @@ export async function createLotFromSubmission(
       'ALREADY_CONVERTED',
     );
   }
-  const images = input.images ?? safeParseImages(submission.imagesJson);
+  const explicitImages = input.images ?? [];
+  const submissionKeys = explicitImages.length
+    ? []
+    : parseSubmissionImageKeys(submission.imagesJson);
   const artworkId = await adminRepo.insertArtworkReturningId(db, {
     consignorId: submission.consignorId,
     artistName: submission.artistName,
@@ -233,11 +253,10 @@ export async function createLotFromSubmission(
     closeAfterDays,
     status: input.status ?? 'approved',
   });
-  await adminRepo.insertLotImages(
-    db,
-    artworkId,
-    images.map((url) => ({ url })),
-  );
+  const lotImageRows = explicitImages.length
+    ? explicitImages.map((url) => ({ url }))
+    : (await copySubmissionImagesToLot(env, submissionKeys, artworkId)).map((r2Key) => ({ r2Key }));
+  await adminRepo.insertLotImages(db, artworkId, lotImageRows);
   await adminRepo.insertValuationRow(db, {
     artworkId,
     lotId,
@@ -380,17 +399,4 @@ export async function getPublicLedger(env: Env, lotId: number) {
   if (!context) throw new NotFoundError('Lot not found', 'LOT_NOT_FOUND');
   const events = await ledgerRepo.listPublicLedgerForLot(db, lotId);
   return { events: events.filter((e) => e.isPublic === 1) };
-}
-
-function safeParseImages(imagesJson: string | null): string[] {
-  if (!imagesJson) return [];
-  try {
-    const parsed = JSON.parse(imagesJson) as unknown;
-    if (Array.isArray(parsed)) {
-      return parsed.filter((v): v is string => typeof v === 'string').slice(0, 12);
-    }
-  } catch {
-    return [];
-  }
-  return [];
 }

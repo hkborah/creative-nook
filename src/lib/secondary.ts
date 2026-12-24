@@ -51,8 +51,11 @@ export const secondaryApi = {
   ) => api.post<SecondaryVerifyResult>(`/api/secondary/orders/${orderId}/verify`, body, token),
 };
 
-/** Upload a submission photo to R2 (any signed-in user). Returns the /media URL. */
-export async function uploadSecondaryImage(file: File, token: string): Promise<string> {
+/** Upload a submission photo to R2 (any signed-in user). Returns the private key + time-limited URL. */
+export async function uploadSecondaryImage(
+  file: File,
+  token: string,
+): Promise<{ key: string; url: string }> {
   const base = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
   const res = await fetch(`${base}/api/secondary/uploads`, {
     method: 'POST',
@@ -64,15 +67,15 @@ export async function uploadSecondaryImage(file: File, token: string): Promise<s
     body: file,
   });
   const payload = (await res.json()) as {
-    data?: { url?: string };
+    data?: { key?: string; url?: string };
     error?: { message?: string } | string;
   };
-  if (!res.ok || !payload.data?.url) {
+  if (!res.ok || !payload.data?.key || !payload.data?.url) {
     const message =
       typeof payload.error === 'string'
         ? payload.error
         : (payload.error?.message ?? 'Upload failed');
     throw new Error(message);
   }
-  return payload.data.url;
+  return { key: payload.data.key, url: payload.data.url };
 }

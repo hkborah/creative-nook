@@ -82,6 +82,8 @@ Worker (set with `npx wrangler secret put <NAME>` or in `wrangler.toml` vars):
 | Variable | Purpose |
 |----------|---------|
 | `CLERK_SECRET_KEY` | Clerk backend API (JWT verification) |
+| `CLERK_JWT_KEY` | Optional Clerk PEM public key for local JWT verification (no Backend API JWKS round trip) |
+| `SECONDARY_PAYMENTS_TEST_MODE` | `"true"` enables the secondary demo checkout without live Razorpay keys; otherwise checkout/verify/webhook fail closed until keys + webhook secret are configured |
 | `CN_ADMIN_EMAIL` | Platform operator email - the superadmin (default `hkborah@gmail.com`) |
 | `CN_ADMIN_EMAILS` | Additional admin emails, comma-separated (e.g. `ashna.mishra@creativenook.in`) |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay API keys |
@@ -172,8 +174,10 @@ scripts/           seed + pricing tests (seed-secondary.sql seeds two sample lot
   signatories, ledger entries, orders and the panel/insurer registries
   (`/api/admin/secondary/*`). Seed data adds two live sample lots (SE-001 Barwe,
   SE-002 Gaitonde) with static artwork SVGs under `public/secondary/lots/`.
-  Secondary payments run in test mode until real Razorpay keys are wired; lot
-  closing is a manual admin action.
+  Secondary payments run in explicit demo test mode (`SECONDARY_PAYMENTS_TEST_MODE=true`)
+  and fail closed otherwise; a Razorpay webhook finalizes captured payments. Consignment
+  uploads are private (signed, time-limited URLs) and become public lot images only when
+  converted. Lot closing is a manual admin action.
 - **Certificate of Authenticity (CoA)**: each sold painting can have exactly one artist-issued CoA,
   generated from the seller's studio inventory (Certificate button). It is a printable PDF built from
   the artist/artwork/order record, with a Creative Nook reference and public artist ID. The artist

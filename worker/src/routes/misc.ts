@@ -88,6 +88,8 @@ app.post(
 /** Serve R2 media through the Worker with hardened headers. */
 app.get('/media/*', async (c) => {
   const key = c.req.path.replace('/media/', '');
+  // Private consignment uploads are only served through signed, time-limited URLs.
+  if (key.startsWith('secondary-submissions/')) throw new NotFoundError('Media not found');
   const obj = await c.env.MEDIA.get(key);
   if (!obj) throw new NotFoundError('Media not found');
   const headers = new Headers();

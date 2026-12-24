@@ -220,7 +220,9 @@ Browser
   Phase 2 domain flows: bid guards and minimums, own-consignment and close-time blocks,
   submissions, close→winning bid, checkout totals, test-mode payment verify, escrow release with
   contracted-payout settlement, rolling close extension, ledger events, panel registry and
-  submission→lot conversion).
+  submission→lot conversion; payments fail-closed, webhook signature + finalize, signed private
+  submission media, and an authenticated end-to-end HTTP flow (upload → submission → bid → close →
+  checkout → verify → delivery) using signed test JWTs).
 - `npm run typecheck` runs strict frontend `tsc -b` + worker `tsc --noEmit`.
 - `npm run lint` (oxlint, 0 errors), `npm run format:check` (Prettier), `npm run build`.
 - Live smoke tests were run against the deployed Worker for auth, seller/KYC gating, upload
@@ -239,10 +241,13 @@ Browser
   Tailwind className strings that cannot be wrapped automatically.
 - Some React Compiler advisories remain as oxlint warnings (purity / set-state-in-effect in
   pre-existing components); there are no lint errors.
-- Secondary Exchange payments run in test mode until real Razorpay keys + webhook handling are
-  wired for the secondary flow (the verify endpoint checks the HMAC when keys are configured).
-  GST on the secondary flow is recorded as 0 (`orders.gst_paise`) pending a tax treatment decision.
+- Secondary Exchange payments run in explicit demo test mode (`SECONDARY_PAYMENTS_TEST_MODE=true`
+  in `wrangler.toml`, no live keys). Going live means removing that flag and configuring real
+  Razorpay keys + webhook secret (verify + webhook both fail closed without them). GST on the
+  secondary flow is recorded as 0 (`orders.gst_paise`) pending a tax treatment decision.
 - Secondary lot closing is a manual admin action (`PATCH /api/admin/secondary/lots/:id` →
   `closed`); there is no scheduled auto-close, outbid/close email notifications, or Shiprocket
   delivery tracking for secondary orders (delivery confirmation is the admin `delivered` action).
 - Secondary admin operations are API-only for now; no admin UI tab has been built yet.
+- Orphaned submission uploads in R2 have no lifecycle cleanup yet, and the privacy policy should
+  be extended to cover consignment submissions and photos.

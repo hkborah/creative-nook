@@ -37,7 +37,7 @@ export default function SecondarySubmissionModal({
   const [dimensionsText, setDimensionsText] = useState('');
   const [description, setDescription] = useState('');
   const [provenanceSummary, setProvenanceSummary] = useState('');
-  const [images, setImages] = useState<string[]>([]);
+  const [images, setImages] = useState<Array<{ key: string; url: string }>>([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +57,7 @@ export default function SecondarySubmissionModal({
     try {
       const token = await getToken();
       if (!token) throw new Error('Please log in again to upload photographs.');
-      const urls: string[] = [];
+      const uploaded: Array<{ key: string; url: string }> = [];
       for (const file of list) {
         if (!file.type.startsWith('image/')) {
           throw new Error(`"${file.name}" is not an image.`);
@@ -65,9 +65,9 @@ export default function SecondarySubmissionModal({
         if (file.size > 10 * 1024 * 1024) {
           throw new Error(`"${file.name}" is larger than 10 MB.`);
         }
-        urls.push(await uploadSecondaryImage(file, token));
+        uploaded.push(await uploadSecondaryImage(file, token));
       }
-      setImages((prev) => [...prev, ...urls]);
+      setImages((prev) => [...prev, ...uploaded]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
@@ -91,7 +91,7 @@ export default function SecondarySubmissionModal({
         dimensionsText: dimensionsText.trim() || undefined,
         description: description.trim() || undefined,
         provenanceSummary: provenanceSummary.trim() || undefined,
-        images: images.length ? images : undefined,
+        images: images.length ? images.map((img) => img.key) : undefined,
       };
       await secondaryApi.createSubmission(body, token);
       setDone(true);
@@ -252,17 +252,17 @@ export default function SecondarySubmissionModal({
             <div>
               <span className={labelCls}>Photographs (up to 12)</span>
               <div className="flex flex-wrap gap-2 mb-3">
-                {images.map((url) => (
-                  <div key={url} className="relative h-16 w-16 border border-theme-border">
+                {images.map((img) => (
+                  <div key={img.key} className="relative h-16 w-16 border border-theme-border">
                     <img
-                      src={url}
+                      src={img.url}
                       alt="Attached photograph"
                       className="h-full w-full object-cover"
                     />
                     <button
                       type="button"
                       aria-label="Remove photograph"
-                      onClick={() => setImages((prev) => prev.filter((u) => u !== url))}
+                      onClick={() => setImages((prev) => prev.filter((u) => u.key !== img.key))}
                       className="absolute -top-1.5 -right-1.5 bg-theme-text text-theme-bg rounded-full p-0.5"
                     >
                       <X size={10} />

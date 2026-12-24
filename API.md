@@ -116,20 +116,22 @@ authenticated routes use the Clerk bearer token; admin routes additionally requi
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/api/secondary/uploads` | Raw image body (headers `x-content-type`, `x-filename`). Same hardening as artwork uploads (10 MB, magic bytes), any signed-in user; R2 prefix `secondary-submissions/<clerkId>/` → `{ url, key }` (201). Rate limit 20/min/user |
-| POST | `/api/secondary/submissions` | `{ artistName, title, year?, medium?, dimensionsText?, description?, provenanceSummary?, images? (≤12 URLs returned by /api/secondary/uploads for the caller) }` → `{ submission }` (201). Images not under `/media/secondary-submissions/<clerkId>/` are rejected with `400 INVALID_IMAGE_REFERENCE`. Creates/updates the consignor from Clerk. Rate limit 5/hour/user |
+| POST | `/api/secondary/uploads` | Raw image body (headers `x-content-type`, `x-filename`). Same hardening as artwork uploads (10 MB, magic bytes), any signed-in user; R2 prefix `secondary-submissions/<clerkId>/` → `{ key, url, expiresInSeconds }` (201). `url` is a time-limited signed URL (`/api/secondary/media/<key>?exp=..&sig=..`, 1 hour); the key is stored with the submission. Private keys are blocked on public `/media/*`. Rate limit 20/min/user |
+| POST | `/api/secondary/submissions` | `{ artistName, title, year?, medium?, dimensionsText?, description?, provenanceSummary?, images? (≤12 keys returned by /api/secondary/uploads for the caller) }` → `{ submission }` (201). Keys not under `secondary-submissions/<clerkId>/` are rejected with `400 INVALID_IMAGE_REFERENCE`. Creates/updates the consignor from Clerk. Rate limit 5/hour/user |
+| GET | `/api/secondary/media/*` | Signed, time-limited delivery for private consignment uploads (`?exp&sig`, HMAC-SHA256). Missing/expired/tampered links return `403 INVALID_MEDIA_SIGNATURE`; other keys are `404`. Private `secondary-submissions/*` keys are never served by public `/media/*`. On submission→lot conversion the images are copied to `secondary-lots/<artworkId>/…` and become public lot images |
 | GET | `/api/secondary/submissions/mine` | Own submissions → `{ submissions }` |
 | POST | `/api/secondary/lots/:id/bids` | `{ amountPaise }` → `{ bid, lot, bidCount, highestBidPaise, minimumNextBidPaise, closesAt, closeMode }` (201). Guards: `LOT_NOT_LIVE` (409), `LOT_CLOSED` (409, close time passed), `CANNOT_BID_OWN_LOT` (409), `BID_TOO_LOW` (400 - must meet the opening bid or beat the standing bid by the increment). Every bid is stored; earlier bids flip to `outbid`; a ledger event records the bid. On a `rolling` lot each bid resets `closesAt` to `closeAfterDays` from the latest bid and writes `auction_extended`. Rate limit 30/min/user |
 | GET | `/api/secondary/me/bids` | Own bids with lot/artwork context → `{ bids }` |
-| POST | `/api/secondary/lots/:id/checkout` | Winning bidder of a `closed` lot starts escrow checkout → `{ order, razorpayOrderId, keyId, created }` (201). Guards: `LOT_NOT_CLOSED` (409), `NO_WINNING_BID` (409), `NOT_WINNING_BIDDER` (403), `LOT_ALREADY_IN_CHECKOUT` (409). Idempotent per lot (repeated calls return the existing order) |
-| POST | `/api/secondary/orders/:id/verify` | `{ razorpayPaymentId?, razorpaySignature? }` → `{ order, alreadyPaid }`. Test mode always verifies; live mode checks the Razorpay HMAC. Finalizes in one batch: order paid, escrow `funded`, lot `sold`, winning bids `winning`, ledger `sale_recorded` |
-| GET | `/api/secondary/orders` | Own secondary orders with escrow state → `{ orders }` |
+| POST | `/api/secondary/lots/:id/checkout` | Winning bidder of a `closed` lot starts escrow checkout → `{ order, razorpayOrderId, keyId, created }` (201). Fail-closed: without live Razorpay keys, checkout requires explicit `SECONDARY_PAYMENTS_TEST_MODE=true`, else `502 PAYMENTS_NOT_CONFIGURED`. Guards: `LOT_NOT_CLOSED` (409), `NO_WINNING_BID` (409), `NOT_WINNING_BIDDER` (403), `LOT_ALREADY_IN_CHECKOUT` (409). Idempotent per lot (repeated calls return the existing order; unique index on `orders.lot_id`) |
+| POST | `/api/secondary/orders/:id/verify` | `{ razorpayPaymentId?, razorpaySignature? }` → `{ order, alreadyPaid }`. Test mode is only honoured when `SECONDARY_PAYMENTS_TEST_MODE=true` and no live keys are configured; otherwise the Razorpay HMAC is verified and missing config fails closed (`PAYMENTS_NOT_CONFIGURED`). Finalizes in one batch: order paid, escrow `funded`, lot `sold`, winning bids `winning`, ledger `sale_recorded`. Rate limit 20/5min/user |
+| POST | `/api/secondary/razorpay/webhook` | Raw JSON body, header `x-razorpay-signature` (HMAC-SHA256 over the raw body). On `payment.captured` finds the escrow order by Razorpay order id and finalizes it idempotently. Fail-closed: `502 PAYMENTS_NOT_CONFIGURED` when live keys/webhook secret are absent; `403 INVALID_WEBHOOK_SIGNATURE` on bad signatures; unknown orders are acknowledged with `processed: false` |
+| GET | `/api/secondary/orders` | Own secondary orders with escrow state → `{ orders }`; each row is flat (`id, lotId, lotNo, artistName, artworkTitle, finalPricePaise, buyerPremiumPaise, totalPaise, escrowStatus, paymentStatus, sellerCommissionPaise, netToConsignorPaise, settledAt, …`) |
 
 ### Admin (`/api/admin/secondary/*`, admin only)
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/api/admin/secondary/submissions` | All submissions with consignor name/email |
+| GET | `/api/admin/secondary/submissions` | All submissions with consignor name/email; each row also carries `images: [{ key, url }]` with freshly signed media URLs |
 | PATCH | `/api/admin/secondary/submissions/:id` | `{ status: submitted\|under_review\|converted\|rejected, intakeNotes? }` |
 | POST | `/api/admin/secondary/submissions/:id/lot` | Convert to artwork + lot: `{ basePricePaise, sellerContractedPaise?, estimateLowPaise?, estimateHighPaise?, bidIncrementPaise?, buyerPremiumBps?, opensAt?, closesAt?, closeMode?: fixed\|rolling, closeAfterDays? (1-90), status?: approved\|live, reasoning?, images?, panelMemberIds? }` → `{ lot, artworkId }` (201). Creates the artwork, the lot (`SE-XXX`), lot images, an approved valuation, panel signatories, marks the submission `converted` and writes the ledger. `sellerContractedPaise` defaults to the opening minimum and cannot exceed it (`CONTRACTED_ABOVE_BASE`); a rolling lot requires `closeAfterDays` (`INVALID_CLOSE_SCHEDULE`) and starts its close clock from now. `ALREADY_CONVERTED` (409) on repeat |
 | GET | `/api/admin/secondary/lots` | All lots (every status) with consignor info |
@@ -145,6 +147,8 @@ authenticated routes use the Clerk bearer token; admin routes additionally requi
 
 ## Notes
 
+- Auth: Clerk session JWTs are verified in the Worker. If `CLERK_JWT_KEY` (PEM public key) is set, verification is local (no Backend API round trip); otherwise the Backend API JWKS is used with `CLERK_SECRET_KEY`.
+- Secondary Exchange payments run in explicit demo test mode only while `SECONDARY_PAYMENTS_TEST_MODE="true"` and no live Keys are configured; remove the flag and configure Razorpay keys + webhook to go live.
 - Request bodies validated with Zod at the Worker boundary; unknown fields are stripped.
 - CORS is restricted to `https://creativenook.pages.dev`, preview `*.creativenook.pages.dev`,
   `http://localhost:5173` and `FRONTEND_ORIGIN`.
