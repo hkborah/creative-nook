@@ -228,7 +228,7 @@ describe('API integration (Miniflare + D1 + KV + R2)', () => {
       basePricePaise: 120_000_000,
       estimateLowPaise: 120_000_000,
       estimateHighPaise: 180_000_000,
-      bidIncrementPaise: 5_000_000,
+      bidIncrementPaise: 500_000,
       buyerPremiumBps: 1250,
       sellerCommissionBps: 1000,
       bidCount: 0,
@@ -394,11 +394,11 @@ describe('Secondary Exchange Phase 2 (submissions, bids, checkout, panel)', () =
     await expect(placeBid(env, buyer, 1, 100_000_000)).rejects.toMatchObject({
       code: 'BID_TOO_LOW',
     });
-    // Standing bid on lot 1 is 122,000,000 (+ increment 5,000,000 → minimum 127,000,000).
+    // Standing bid on lot 1 is 122,000,000 (+ increment 500,000 → minimum 122,500,000).
     const placed = await placeBid(env, buyer, 1, 127_000_000);
     expect(placed.highestBidPaise).toBe(127_000_000);
-    expect(placed.minimumNextBidPaise).toBe(132_000_000);
-    await expect(placeBid(env, buyer2, 1, 128_000_000)).rejects.toMatchObject({
+    expect(placed.minimumNextBidPaise).toBe(127_500_000);
+    await expect(placeBid(env, buyer2, 1, 127_000_000)).rejects.toMatchObject({
       code: 'BID_TOO_LOW',
     });
     const history = await getPublicBidHistory(env, 1);

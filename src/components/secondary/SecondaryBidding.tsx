@@ -84,9 +84,9 @@ export default function SecondaryBidding() {
                     value: 12_000_000,
                     note: 'Where bidding starts',
                   },
-                  { label: 'Bid 1', value: 12_500_000, note: '+ ₹50,000 increment' },
-                  { label: 'Bid 2', value: 13_000_000, note: '+ ₹50,000 increment' },
-                  { label: 'Bid 3', value: 13_500_000, note: '+ ₹50,000 increment' },
+                  { label: 'Bid 1', value: 12_050_000, note: '+ ₹5,000 increment' },
+                  { label: 'Bid 2', value: 12_100_000, note: '+ ₹5,000 increment' },
+                  { label: 'Bid 3', value: 12_150_000, note: '+ ₹5,000 increment' },
                 ].map((row) => (
                   <li key={row.label} className="flex items-center justify-between gap-4 py-4">
                     <div>
