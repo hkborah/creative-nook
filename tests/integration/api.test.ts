@@ -324,3 +324,223 @@ describe('API integration (Miniflare + D1 + KV + R2)', () => {
     expect(lastBody.error?.code).toBe('RATE_LIMITED');
   });
 });
+
+/* ------------------------------------------------------------------ */
+/* Secondary Exchange Phase 2 — domain flows against the isolated DBs  */
+/* ------------------------------------------------------------------ */
+
+import type { Env } from '../../worker/src/db/client';
+import { getPublicBidHistory, listMyBids, placeBid } from '../../worker/src/secondary/domain/bids';
+import { createSubmission, listMySubmissions } from '../../worker/src/secondary/domain/submissions';
+import {
+  createCheckoutOrder,
+  releaseEscrow,
+  verifyCheckoutOrder,
+} from '../../worker/src/secondary/domain/orders';
+import {
+  createLotFromSubmission,
+  getPublicLedger,
+  listAdminLots,
+  listAdminSubmissions,
+  recordValuation,
+  setLotStatus,
+} from '../../worker/src/secondary/domain/admin-secondary';
+import {
+  createPanelMember,
+  listInsurers,
+  listPanelMembers,
+} from '../../worker/src/secondary/domain/panel-admin';
+
+async function secondaryEnv(): Promise<Env> {
+  return {
+    SECONDARY_DB: await mf.getD1Database('SECONDARY_DB'),
+    SECONDARY_PANEL_DB: await mf.getD1Database('SECONDARY_PANEL_DB'),
+    MEDIA: await mf.getR2Bucket('MEDIA'),
+    KV: await mf.getKVNamespace('KV'),
+    RAZORPAY_KEY_ID: 'rzp_test_fallback',
+    RAZORPAY_KEY_SECRET: 'rzp_secret_fallback',
+    RAZORPAY_WEBHOOK_SECRET: '',
+  } as unknown as Env;
+}
+
+describe('Secondary Exchange Phase 2 (submissions, bids, checkout, panel)', () => {
+  const buyer = { clerkId: 'user_buyer_flow', email: 'buyer@test.dev', name: 'Aisha Buyer' };
+  const buyer2 = { clerkId: 'user_buyer2_flow', email: 'buyer2@test.dev', name: 'Ravi Bidder' };
+  const admin = { clerkId: 'user_admin_flow', email: 'hkborah@gmail.com', name: 'Admin' };
+
+  it('returns 401 for protected secondary endpoints without a token', async () => {
+    const cases: Array<[string, string]> = [
+      ['POST', '/api/secondary/submissions'],
+      ['GET', '/api/secondary/submissions/mine'],
+      ['POST', '/api/secondary/lots/1/bids'],
+      ['GET', '/api/secondary/me/bids'],
+      ['POST', '/api/secondary/lots/1/checkout'],
+      ['POST', '/api/secondary/orders/1/verify'],
+      ['GET', '/api/secondary/orders'],
+      ['GET', '/api/admin/secondary/lots'],
+      ['GET', '/api/admin/secondary/submissions'],
+      ['GET', '/api/admin/secondary/orders'],
+      ['GET', '/api/admin/secondary/panel'],
+      ['GET', '/api/admin/secondary/insurers'],
+    ];
+    for (const [method, path] of cases) {
+      const res = await api(path, { method });
+      expect(res.status, `${method} ${path}`).toBe(401);
+    }
+  });
+
+  it('validates bid amounts against the base price and the increment', async () => {
+    const env = await secondaryEnv();
+    await expect(placeBid(env, buyer, 1, 100_000_000)).rejects.toMatchObject({
+      code: 'BID_TOO_LOW',
+    });
+    // Standing bid on lot 1 is 122,000,000 (+ increment 5,000,000 → minimum 127,000,000).
+    const placed = await placeBid(env, buyer, 1, 127_000_000);
+    expect(placed.highestBidPaise).toBe(127_000_000);
+    expect(placed.minimumNextBidPaise).toBe(132_000_000);
+    await expect(placeBid(env, buyer2, 1, 128_000_000)).rejects.toMatchObject({
+      code: 'BID_TOO_LOW',
+    });
+    const history = await getPublicBidHistory(env, 1);
+    const top = history.bids.find((b) => b.amountPaise === 127_000_000);
+    expect(top?.bidder.startsWith('A')).toBe(true);
+    expect(history.bids.every((b) => !b.bidder.includes('Aisha'))).toBe(true);
+  });
+
+  it('blocks bids on your own consignment and after the close time', async () => {
+    const env = await secondaryEnv();
+    const db = env.SECONDARY_DB;
+    await db
+      .prepare(
+        "INSERT INTO consignors (clerk_user_id, name, email) VALUES ('user_owner_flow', 'Owner', 'owner@test.dev')",
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO artworks (artist_name, title, medium) VALUES ('Owner Artist', 'Own Work', 'Oil')",
+      )
+      .run();
+    const artwork = await db.prepare('SELECT id FROM artworks ORDER BY id DESC LIMIT 1').first();
+    const consignor = await db
+      .prepare("SELECT id FROM consignors WHERE clerk_user_id = 'user_owner_flow' LIMIT 1")
+      .first();
+    await db
+      .prepare('UPDATE artworks SET consignor_id = ?1 WHERE id = ?2')
+      .bind(consignor?.id, artwork?.id)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO lots (lot_no, artwork_id, consignor_id, base_price_paise, bid_increment_paise, status) VALUES ('SE-900', ?1, ?2, 1000000, 100000, 'live')",
+      )
+      .bind(artwork?.id, consignor?.id)
+      .run();
+    const lot = await db.prepare("SELECT id FROM lots WHERE lot_no = 'SE-900' LIMIT 1").first();
+    const owner = { clerkId: 'user_owner_flow', email: 'owner@test.dev', name: 'Owner' };
+    await expect(placeBid(env, owner, Number(lot?.id), 1_000_000)).rejects.toMatchObject({
+      code: 'CANNOT_BID_OWN_LOT',
+    });
+    await db
+      .prepare(
+        "UPDATE lots SET closes_at = strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 hour') WHERE id = ?1",
+      )
+      .bind(Number(lot?.id))
+      .run();
+    await expect(placeBid(env, buyer, Number(lot?.id), 2_000_000)).rejects.toMatchObject({
+      code: 'LOT_CLOSED',
+    });
+  });
+
+  it('records submissions and lists them for the consignor and admin', async () => {
+    const env = await secondaryEnv();
+    const res = await createSubmission(env, buyer, {
+      artistName: 'Test Artist',
+      title: 'Test Painting',
+      medium: 'Oil on canvas',
+      images: ['/media/submission-test.jpg'],
+    });
+    expect(res.submission.status).toBe('submitted');
+    expect(res.submission.imagesJson).toBe('["/media/submission-test.jpg"]');
+    const mine = await listMySubmissions(env, buyer);
+    expect(mine.submissions.some((s) => s.title === 'Test Painting')).toBe(true);
+    const all = await listAdminSubmissions(env);
+    expect(all.submissions.some((s) => s.submission.title === 'Test Painting')).toBe(true);
+  });
+
+  it('closes a lot, lets the winner check out and releases escrow on delivery', async () => {
+    const env = await secondaryEnv();
+    await setLotStatus(env, admin, 1, 'closed');
+    const myBids = await listMyBids(env, buyer);
+    const winning = myBids.bids.find((b) => b.lotId === 1);
+    expect(winning?.status).toBe('winning');
+
+    const premium = Math.round((127_000_000 * 1250) / 10000);
+    const checkout = await createCheckoutOrder(env, buyer, 1);
+    expect(checkout.order.finalPricePaise).toBe(127_000_000);
+    expect(checkout.order.totalPaise).toBe(127_000_000 + premium);
+    expect(checkout.order.escrowStatus).toBe('awaiting_funds');
+    expect(checkout.razorpayOrderId).toMatch(/^order_mock_/);
+
+    await expect(createCheckoutOrder(env, buyer2, 1)).rejects.toMatchObject({
+      code: 'NOT_WINNING_BIDDER',
+    });
+
+    const verified = await verifyCheckoutOrder(env, buyer, checkout.order.id, {
+      razorpayPaymentId: 'pay_test',
+      razorpaySignature: 'sig',
+    });
+    expect(verified.order?.paymentStatus).toBe('paid');
+    expect(verified.order?.escrowStatus).toBe('funded');
+
+    const released = await releaseEscrow(env, checkout.order.id);
+    const commission = Math.round((127_000_000 * 1000) / 10000);
+    expect(released.order?.escrowStatus).toBe('released');
+    expect(released.order?.netToConsignorPaise).toBe(127_000_000 - commission);
+
+    const ledger = await getPublicLedger(env, 1);
+    expect(ledger.events.some((e) => e.eventType === 'sale_recorded')).toBe(true);
+    expect(ledger.events.some((e) => e.eventType === 'escrow_released')).toBe(true);
+  });
+
+  it('manages the panel registry and converts a submission into a live lot', async () => {
+    const env = await secondaryEnv();
+    const member = await createPanelMember(env, {
+      name: 'Dr. Valuer',
+      role: 'valuer',
+      email: 'valuer@test.dev',
+    });
+    expect(member.member.status).toBe('active');
+    const members = await listPanelMembers(env);
+    expect(members.members.length).toBeGreaterThanOrEqual(1);
+    const insurers = await listInsurers(env);
+    expect(Array.isArray(insurers.insurers)).toBe(true);
+
+    const res = await createSubmission(env, buyer2, {
+      artistName: 'Converted Artist',
+      title: 'Converted Work',
+      medium: 'Acrylic on canvas',
+    });
+    const converted = await createLotFromSubmission(env, admin, res.submission.id, {
+      basePricePaise: 5_000_000,
+      estimateLowPaise: 4_500_000,
+      estimateHighPaise: 6_000_000,
+      status: 'live',
+      panelMemberIds: [member.member.id],
+    });
+    expect(converted.lot.lotNo).toMatch(/^SE-\d{3}$/);
+
+    const valuation = await recordValuation(env, admin, {
+      lotId: converted.lot.id,
+      basePricePaise: 5_500_000,
+      reasoning: 'Comparables reviewed by the Panel',
+    });
+    expect(valuation.valuation.status).toBe('approved');
+
+    const adminLots = await listAdminLots(env);
+    const created = adminLots.lots.find((l) => l.lot.id === converted.lot.id);
+    expect(created?.lot.basePricePaise).toBe(5_500_000);
+
+    const publicList = await api('/api/secondary/lots');
+    const body = (await publicList.json()) as { data: { lots: Array<{ id: number }> } };
+    expect(body.data.lots.some((l) => l.id === converted.lot.id)).toBe(true);
+  });
+});

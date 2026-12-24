@@ -14,6 +14,7 @@ import adminRoutes from './routes/admin';
 import miscRoutes from './routes/misc';
 import certificatesRoutes from './routes/certificates';
 import secondaryRoutes from './secondary/routes/secondary';
+import secondaryAdminRoutes from './secondary/routes/admin-secondary';
 
 /**
  * Creative Nook API — Cloudflare Worker (Hono).
@@ -62,6 +63,7 @@ app.get('/api/health', (c) => ok(c, { ok: true, service: 'creativenook-api' }));
 app.route('/', miscRoutes);
 app.route('/', certificatesRoutes);
 app.route('/', secondaryRoutes);
+app.route('/', secondaryAdminRoutes);
 app.route('/', artworksRoutes);
 app.route('/', checkoutRoutes);
 app.route('/', sellerRoutes);

@@ -69,15 +69,8 @@ export interface ArtworkImageInput {
   data: ArrayBuffer;
 }
 
-/**
- * Validate and store an artwork image in R2. Enforces a type allowlist, real
- * content sniffing (not just the declared header) and a 10 MB size cap.
- */
-export async function storeArtworkImage(
-  env: Env,
-  sellerId: string,
-  input: ArtworkImageInput,
-): Promise<{ key: string }> {
+/** Shared validation: type allowlist, size cap and magic-byte sniffing. */
+function validateImageInput(input: ArtworkImageInput): { contentType: string; safe: string } {
   const contentType = input.contentType.split(';')[0].trim().toLowerCase();
   if (!ALLOWED_IMAGE_TYPES.has(contentType)) {
     throw new ValidationError(
@@ -99,7 +92,35 @@ export async function storeArtworkImage(
     );
   }
   const safe = input.filename.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'upload.jpg';
+  return { contentType: sniffed, safe };
+}
+
+/**
+ * Validate and store an artwork image in R2. Enforces a type allowlist, real
+ * content sniffing (not just the declared header) and a 10 MB size cap.
+ */
+export async function storeArtworkImage(
+  env: Env,
+  sellerId: string,
+  input: ArtworkImageInput,
+): Promise<{ key: string }> {
+  const { contentType, safe } = validateImageInput(input);
   const key = `artworks/${sellerId}/${Date.now()}-${safe}`;
-  await env.MEDIA.put(key, input.data, { httpMetadata: { contentType: sniffed } });
+  await env.MEDIA.put(key, input.data, { httpMetadata: { contentType } });
+  return { key };
+}
+
+/**
+ * Validate and store a Secondary Exchange submission image in R2. Same hardening
+ * as artwork uploads, but available to any signed-in user (no seller gate).
+ */
+export async function storeSecondarySubmissionImage(
+  env: Env,
+  clerkUserId: string,
+  input: ArtworkImageInput,
+): Promise<{ key: string }> {
+  const { contentType, safe } = validateImageInput(input);
+  const key = `secondary-submissions/${clerkUserId}/${Date.now()}-${safe}`;
+  await env.MEDIA.put(key, input.data, { httpMetadata: { contentType } });
   return { key };
 }

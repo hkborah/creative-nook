@@ -4,6 +4,7 @@ import { artworks, bids, lotImages, lots } from '../../db/schema';
 import { artworkColumns, bidColumns, lotColumns, lotImageColumns } from '../columns';
 
 export type LotRow = Pick<typeof lots.$inferSelect, keyof typeof lotColumns>;
+export type LotAdminRow = LotRow;
 export type ArtworkRow = Pick<typeof artworks.$inferSelect, keyof typeof artworkColumns>;
 
 export interface PublicLotImage {

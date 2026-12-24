@@ -1,12 +1,49 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../../db/client';
-import { ok, parseOrThrow } from '../../core/http';
+import { ok, parseOrThrow, readJson } from '../../core/http';
+import { requireAuth } from '../../auth';
+import { rateLimit } from '../../middleware/rate-limit';
+import { storeSecondarySubmissionImage } from '../../domain/uploads';
 import * as lots from '../domain/lots';
+import * as submissions from '../domain/submissions';
+import * as bids from '../domain/bids';
+import * as orders from '../domain/orders';
+import * as adminSecondary from '../domain/admin-secondary';
 
 const app = new Hono<{ Bindings: Env }>();
 
 const idSchema = z.coerce.number().int().positive();
+
+const submissionInputSchema = z.object({
+  artistName: z.string().trim().min(2).max(120),
+  title: z.string().trim().min(2).max(200),
+  year: z.string().trim().max(12).optional(),
+  medium: z.string().trim().max(120).optional(),
+  dimensionsText: z.string().trim().max(160).optional(),
+  description: z.string().trim().max(3000).optional(),
+  provenanceSummary: z.string().trim().max(2000).optional(),
+  images: z.array(z.string().trim().max(300)).max(12).optional(),
+});
+
+const bidInputSchema = z.object({
+  amountPaise: z.number().int().positive().max(10_000_000_000),
+});
+
+const orderVerifySchema = z.object({
+  razorpayPaymentId: z.string().trim().max(64).optional(),
+  razorpaySignature: z.string().trim().max(256).optional(),
+});
+
+const userCtx = (c: { get: (key: string) => unknown }) => ({
+  clerkId: c.get('clerkId') as string,
+  email: c.get('email') as string,
+  name: c.get('name') as string,
+});
+
+/* ------------------------------------------------------------------ */
+/* Public lots + ledger + bid history                                   */
+/* ------------------------------------------------------------------ */
 
 /** Public Secondary Exchange lots (auction listings). */
 app.get('/api/secondary/lots', async (c) => ok(c, await lots.listSecondaryLots(c.env)));
@@ -16,5 +53,108 @@ app.get('/api/secondary/lots/:id', async (c) => {
   const id = parseOrThrow(idSchema, c.req.param('id'));
   return ok(c, await lots.getSecondaryLot(c.env, id));
 });
+
+/** Public bid history for a lot (masked bidder labels, all amounts). */
+app.get('/api/secondary/lots/:id/bids', async (c) => {
+  const id = parseOrThrow(idSchema, c.req.param('id'));
+  return ok(c, await bids.getPublicBidHistory(c.env, id));
+});
+
+/** Public ledger timeline for a lot. */
+app.get('/api/secondary/lots/:id/ledger', async (c) => {
+  const id = parseOrThrow(idSchema, c.req.param('id'));
+  return ok(c, await adminSecondary.getPublicLedger(c.env, id));
+});
+
+/* ------------------------------------------------------------------ */
+/* Signed-in flows: submissions, bids, checkout                         */
+/* ------------------------------------------------------------------ */
+
+/** Upload a submission photo to R2 (any signed-in user). */
+app.post(
+  '/api/secondary/uploads',
+  requireAuth,
+  rateLimit({
+    scope: 'secondary-upload',
+    limit: 20,
+    windowSeconds: 60,
+    key: (c) => c.get('clerkId'),
+  }),
+  async (c) => {
+    const buffer = await c.req.arrayBuffer();
+    const stored = await storeSecondarySubmissionImage(c.env, c.get('clerkId'), {
+      contentType: c.req.header('x-content-type') ?? '',
+      filename: c.req.header('x-filename') ?? 'image.jpg',
+      data: buffer,
+    });
+    return ok(c, { url: `/media/${stored.key}`, key: stored.key }, 201);
+  },
+);
+
+/** Send in a work for the Panel's review. */
+app.post(
+  '/api/secondary/submissions',
+  requireAuth,
+  rateLimit({
+    scope: 'secondary-submission',
+    limit: 5,
+    windowSeconds: 3600,
+    key: (c) => c.get('clerkId'),
+  }),
+  async (c) => {
+    const body = parseOrThrow(submissionInputSchema, await readJson(c));
+    return ok(c, await submissions.createSubmission(c.env, userCtx(c), body), 201);
+  },
+);
+
+/** The signed-in user's own submissions. */
+app.get('/api/secondary/submissions/mine', requireAuth, async (c) =>
+  ok(c, await submissions.listMySubmissions(c.env, userCtx(c))),
+);
+
+/** Place a bid on a live lot. */
+app.post(
+  '/api/secondary/lots/:id/bids',
+  requireAuth,
+  rateLimit({ scope: 'secondary-bid', limit: 30, windowSeconds: 60, key: (c) => c.get('clerkId') }),
+  async (c) => {
+    const id = parseOrThrow(idSchema, c.req.param('id'));
+    const body = parseOrThrow(bidInputSchema, await readJson(c));
+    return ok(c, await bids.placeBid(c.env, userCtx(c), id, body.amountPaise), 201);
+  },
+);
+
+/** Every bid placed by the signed-in user. */
+app.get('/api/secondary/me/bids', requireAuth, async (c) =>
+  ok(c, await bids.listMyBids(c.env, userCtx(c))),
+);
+
+/** Start checkout for a closed lot as its winning bidder. */
+app.post(
+  '/api/secondary/lots/:id/checkout',
+  requireAuth,
+  rateLimit({
+    scope: 'secondary-checkout',
+    limit: 10,
+    windowSeconds: 300,
+    key: (c) => c.get('clerkId'),
+  }),
+  async (c) => {
+    const id = parseOrThrow(idSchema, c.req.param('id'));
+    return ok(c, await orders.createCheckoutOrder(c.env, userCtx(c), id), 201);
+  },
+);
+
+/** Verify the payment (test mode finalizes; live mode checks the signature). */
+app.post('/api/secondary/orders/:id/verify', requireAuth, async (c) => {
+  const id = parseOrThrow(idSchema, c.req.param('id'));
+  const body = parseOrThrow(orderVerifySchema, await readJson(c));
+  return ok(c, await orders.verifyCheckoutOrder(c.env, userCtx(c), id, body));
+});
+
+/** The signed-in buyer's secondary orders (escrow state included). */
+app.get('/api/secondary/orders', requireAuth, async (c) =>
+  ok(c, await orders.listMyOrders(c.env, userCtx(c))),
+);
 
 export default app;
